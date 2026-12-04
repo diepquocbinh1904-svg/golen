@@ -55,7 +55,7 @@ function friendlyError(err: { code?: string; message?: string }): string {
     case '23514':
       return 'Giá trị không hợp lệ theo quy tắc dữ liệu.'
     case '23503':
-      return 'Máy chủ thiếu dữ liệu liên quan (ví dụ: thư viện bài tập chưa được cài trên Supabase).'
+      return 'Máy chủ thiếu dữ liệu liên quan (ví dụ: thư viện bài tập hoặc món ăn chưa được cài trên Supabase).'
     case '42501':
       return 'Không có quyền ghi dữ liệu này.'
     default:
@@ -96,7 +96,7 @@ async function pull(): Promise<void> {
     let cursor = meta?.last_pulled_at ?? null
     for (;;) {
       let q = supabase!.from(table).select('*').order('updated_at', { ascending: true }).limit(PAGE)
-      if (table === 'exercises') q = q.not('user_id', 'is', null) // system library ships with the app
+      if (table === 'exercises' || table === 'food_database') q = q.not('user_id', 'is', null) // system libraries ship with the app
       if (cursor) q = q.gte('updated_at', cursor) // gte: rows sharing the cursor timestamp are re-read (idempotent)
       const { data, error } = await q
       if (error) throw error

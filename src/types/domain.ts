@@ -145,8 +145,60 @@ export interface SetLog extends OwnedRow {
   rest_seconds: number | null
 }
 
+/* ---------------- Nutrition (Sprint 4) ---------------- */
+
+export type ServingUnit = 'g' | 'ml' | 'piece' | 'serving'
+
+/** System foods have user_id null and ship with the app; custom ones are owned and synced. */
+export interface Food extends SyncedRow {
+  user_id: UUID | null
+  food_name: string
+  brand: string | null
+  serving_quantity: number
+  serving_unit: ServingUnit
+  calories: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+  data_source: string
+  verification_status: 'verified' | 'unverified' | 'user_created'
+}
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+
+export interface MealLog extends OwnedRow {
+  goal_phase_id: UUID | null
+  meal_type: MealType
+  consumed_at: ISODateTime
+  notes: string | null
+  entry_method: 'database' | 'manual' | 'ai_photo'
+}
+
+/** Nutrition values are a snapshot taken when logged. */
+export interface MealItem extends OwnedRow {
+  meal_log_id: UUID
+  food_id: UUID | null
+  food_name_snapshot: string
+  quantity: number
+  quantity_unit: string
+  calories: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+  is_estimated: boolean
+  ai_confidence: number | null
+}
+
+export interface WaterLog extends OwnedRow {
+  consumed_at: ISODateTime
+  amount_ml: number
+}
+
 /** Tables synced so far */
-export type SyncTable = 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs' | 'exercises' | 'workout_sessions' | 'exercise_logs' | 'set_logs'
+export type SyncTable =
+  | 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs'
+  | 'exercises' | 'workout_sessions' | 'exercise_logs' | 'set_logs'
+  | 'food_database' | 'meal_logs' | 'meal_items' | 'water_logs'
 
 export interface SyncTableRow {
   profiles: Profile
@@ -157,4 +209,8 @@ export interface SyncTableRow {
   workout_sessions: WorkoutSession
   exercise_logs: ExerciseLog
   set_logs: SetLog
+  food_database: Food
+  meal_logs: MealLog
+  meal_items: MealItem
+  water_logs: WaterLog
 }

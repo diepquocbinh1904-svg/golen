@@ -3,9 +3,13 @@ import { db } from '../data/localDb'
 import { getCurrentUserId, LOCAL_USER_ID, saveChanges, type Change } from '../data/repository'
 import type { SyncTable, SyncTableRow } from '../types/domain'
 
-export const BACKUP_TABLES = ['profiles', 'goal_phases', 'nutrition_goals', 'body_logs', 'exercises', 'workout_sessions', 'exercise_logs', 'set_logs'] as const satisfies readonly SyncTable[]
-/** Tables added in version 2; version-1 files simply have none of them. */
-const V2_TABLES = new Set<string>(['exercises', 'workout_sessions', 'exercise_logs', 'set_logs'])
+export const BACKUP_TABLES = [
+  'profiles', 'goal_phases', 'nutrition_goals', 'body_logs',
+  'exercises', 'workout_sessions', 'exercise_logs', 'set_logs',
+  'food_database', 'meal_logs', 'meal_items', 'water_logs',
+] as const satisfies readonly SyncTable[]
+/** Tables added after version 1; older files simply have none of them. */
+const LATER_TABLES = new Set<string>(BACKUP_TABLES.slice(4))
 
 export interface Backup {
   app: 'golen'
@@ -34,7 +38,7 @@ export function parseBackup(text: string): Backup {
   if (!b.tables || typeof b.tables !== 'object') throw new Error('File sao lưu bị thiếu dữ liệu.')
   const tables = b.tables as Record<string, unknown>
   for (const t of BACKUP_TABLES) {
-    if (tables[t] === undefined && V2_TABLES.has(t)) tables[t] = []
+    if (tables[t] === undefined && LATER_TABLES.has(t)) tables[t] = []
     const rows = tables[t]
     if (!Array.isArray(rows)) throw new Error('File sao lưu bị thiếu dữ liệu.')
     for (const r of rows) {
@@ -95,6 +99,10 @@ export function planRestore(b: Backup, uid: string, localUpdatedAt: (table: Sync
   for (const s of b.tables.workout_sessions) push('workout_sessions', { ...s, id: remap(s.id), user_id: uid, goal_phase_id: ref(s.goal_phase_id), workout_plan_id: null })
   for (const l of b.tables.exercise_logs) push('exercise_logs', { ...l, id: remap(l.id), user_id: uid, workout_session_id: ref(l.workout_session_id)!, exercise_id: ref(l.exercise_id)! })
   for (const s of b.tables.set_logs) push('set_logs', { ...s, id: remap(s.id), user_id: uid, exercise_log_id: ref(s.exercise_log_id)! })
+  for (const f of b.tables.food_database.filter((x) => x.user_id != null)) push('food_database', { ...f, id: remap(f.id), user_id: uid })
+  for (const m of b.tables.meal_logs) push('meal_logs', { ...m, id: remap(m.id), user_id: uid, goal_phase_id: ref(m.goal_phase_id) })
+  for (const i of b.tables.meal_items) push('meal_items', { ...i, id: remap(i.id), user_id: uid, meal_log_id: ref(i.meal_log_id)!, food_id: ref(i.food_id) })
+  for (const w of b.tables.water_logs) push('water_logs', { ...w, id: remap(w.id), user_id: uid })
   return plan
 }
 
@@ -103,7 +111,7 @@ export function planRestore(b: Backup, uid: string, localUpdatedAt: (table: Sync
 export async function exportBackup(): Promise<Backup> {
   const uid = getCurrentUserId()
   const own = <T extends Exclude<(typeof BACKUP_TABLES)[number], 'profiles'>>(t: T) => db.table(t).where('user_id').equals(uid).toArray() as Promise<Backup['tables'][T]>
-  const [profile, goal_phases, nutrition_goals, body_logs, exercises, workout_sessions, exercise_logs, set_logs] = await Promise.all([
+  const [profile, goal_phases, nutrition_goals, body_logs, exercises, workout_sessions, exercise_logs, set_logs, food_database, meal_logs, meal_items, water_logs] = await Promise.all([
     db.profiles.get(uid),
     own('goal_phases'),
     own('nutrition_goals'),
@@ -112,8 +120,16 @@ export async function exportBackup(): Promise<Backup> {
     own('workout_sessions'),
     own('exercise_logs'),
     own('set_logs'),
+    own('food_database'),
+    own('meal_logs'),
+    own('meal_items'),
+    own('water_logs'),
   ])
-  return buildBackup(uid, { profiles: profile ? [profile] : [], goal_phases, nutrition_goals, body_logs, exercises, workout_sessions, exercise_logs, set_logs })
+  return buildBackup(uid, {
+    profiles: profile ? [profile] : [], goal_phases, nutrition_goals, body_logs,
+    exercises, workout_sessions, exercise_logs, set_logs,
+    food_database, meal_logs, meal_items, water_logs,
+  })
 }
 
 export async function restoreBackup(b: Backup): Promise<Omit<RestorePlan, 'changes'>> {

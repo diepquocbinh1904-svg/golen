@@ -2,9 +2,9 @@
 
 > **Golen** = *Go* (tiếng Anh: tiến lên) + *lên* (tiếng Việt: lên cơ, lên level). Đọc lên nghe như **"Cố lên!"**.
 
-App theo dõi tập gym cá nhân: ghi cân nặng mỗi ngày, mục tiêu (giảm mỡ / tăng cơ…), mục tiêu dinh dưỡng, biểu đồ tiến độ. Giao diện navy "liquid glass", tối ưu cho iPhone, dùng được cả khi không có mạng.
+App theo dõi tập gym cá nhân: ghi cân nặng mỗi ngày, ghi buổi tập, ghi bữa ăn và nước, mục tiêu (giảm mỡ / tăng cơ…), mục tiêu dinh dưỡng, biểu đồ tiến độ. Giao diện navy "liquid glass", tối ưu cho iPhone, dùng được cả khi không có mạng.
 
-**Đang làm:** Phase 2 xong (dữ liệu, đăng nhập, đồng bộ Supabase), thêm: thiết lập 30 giây lần đầu, gợi ý calo/macro theo TDEE, sao lưu/khôi phục JSON, đường mục tiêu trên biểu đồ. Sprint 3 (Buổi tập) xong: thư viện 80 bài tiếng Việt, ghi set, đồng hồ nghỉ, kết quả lần trước, kỷ lục. Sắp tới: dinh dưỡng, ảnh tiến độ, AI Coach.
+**Đang làm:** Phase 2 xong (dữ liệu, đăng nhập, đồng bộ Supabase), thêm: thiết lập 30 giây lần đầu, gợi ý calo/macro theo TDEE, sao lưu/khôi phục JSON, đường mục tiêu trên biểu đồ. Sprint 3 (Buổi tập) xong: thư viện 80 bài tiếng Việt, ghi set, đồng hồ nghỉ, kết quả lần trước, kỷ lục. Sprint 4 (Ăn uống) xong: nhật ký 4 bữa, thư viện 72 món Việt (ước tính), nhập tay + "Món của tôi", chép bữa hôm trước, calo/macro so với mục tiêu, nước uống theo cân nặng, thẻ Ăn uống trên Dashboard. Sắp tới: lịch + ảnh tiến độ, AI Coach.
 
 ## Chạy thử trên máy
 

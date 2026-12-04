@@ -17,6 +17,7 @@ Làm các bước dưới đây để có **đăng nhập + đồng bộ iPhone 
 2. Mở file `supabase/migrations/20261204000001_init_schema.sql`, copy toàn bộ, dán vào, bấm **Run**. Phải thấy `Success. No rows returned`.
 3. New query lần nữa với `supabase/migrations/20261204000002_rls_and_storage.sql` → **Run**.
    Rồi thêm một query với `supabase/migrations/20261204000003_seed_exercises.sql` → **Run** (thư viện 80 bài tập, cần cho phần Buổi tập).
+   Và `supabase/migrations/20261204000004_seed_foods.sql` → **Run** (thư viện 72 món ăn, cần cho phần Ăn uống; thiếu bước này thì món chọn từ thư viện sẽ không đồng bộ được).
 4. Kiểm tra: **Table Editor** có các bảng `profiles`, `goal_phases`, `body_logs`…; mỗi bảng có nhãn **RLS enabled**.
 
 ## 3. Cài đặt đăng nhập

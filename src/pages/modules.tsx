@@ -2,30 +2,13 @@ import {
   Apple,
   CalendarCheck,
   ClipboardList,
-  Database,
   Dumbbell,
   HeartPulse,
-  ScanLine,
   ShieldAlert,
   Stethoscope,
   Target,
-  Utensils,
 } from 'lucide-react'
 import { ModulePage } from './ModulePage'
-
-export const NutritionPage = () => (
-  <ModulePage
-    eyebrow="Dinh dưỡng"
-    title="Nutrition"
-    sprint="Sprint 4"
-    intro="Ghi bữa ăn bằng tìm món, nhập tay hoặc chụp ảnh. Giá trị dinh dưỡng được lưu dạng snapshot để lịch sử không bị đổi. Mục tiêu calo/macro đã đặt được trong Cài đặt."
-    sections={[
-      { icon: Utensils, title: 'Nhật ký hôm nay', description: 'Sáng, trưa, tối, bữa phụ — tổng calo và macro tính từ số gram thực tế.' },
-      { icon: Database, title: 'Thư viện món ăn', description: 'Món hệ thống + món của riêng bạn, có nguồn dữ liệu và trạng thái xác minh.' },
-      { icon: ScanLine, title: 'Chụp ảnh món ăn (AI)', description: 'AI ước tính món và khẩu phần; bạn sửa và xác nhận trước khi lưu. Luôn gắn nhãn "ước tính".' },
-    ]}
-  />
-)
 
 export const CalendarPage = () => (
   <ModulePage

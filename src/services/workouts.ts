@@ -2,6 +2,7 @@
 import { db } from '../data/localDb'
 import { EXERCISE_SEED } from '../data/exerciseSeed'
 import { getCurrentUserId, newOwnedBase, nowIso, saveChanges, type Change } from '../data/repository'
+import { normalize } from '../lib/text'
 import type { Exercise, ExerciseLog, MuscleGroup, SetLog, WorkoutSession } from '../types/domain'
 
 /* ---------------- Exercise library ---------------- */
@@ -47,18 +48,9 @@ export const SYSTEM_EXERCISES: Exercise[] = EXERCISE_SEED.map((e) => ({
   deleted_at: null,
 }))
 
-export const exerciseName = (e: Pick<Exercise, 'name' | 'name_vi'> | undefined) => (e ? (e.name_vi ?? e.name) : 'Bài tập đã xoá')
+export { normalize }
 
-/** Accent- and case-insensitive search over Vietnamese and English names. */
-export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim()
-}
+export const exerciseName = (e: Pick<Exercise, 'name' | 'name_vi'> | undefined) => (e ? (e.name_vi ?? e.name) : 'Bài tập đã xoá')
 
 export function searchExercises(list: Exercise[], query: string, filter: string | null): Exercise[] {
   const q = normalize(query)

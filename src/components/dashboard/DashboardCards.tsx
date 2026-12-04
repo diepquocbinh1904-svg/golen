@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, Flame, Lock, Minus, Plus, Salad, Scale, Sparkles, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Check, Flame, Lock, Minus, Plus, CalendarDays, Scale, Sparkles, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { addDays, localDate, weekdayIndex } from '../../lib/dates'
 import { cn } from '../../lib/cn'
@@ -288,7 +288,7 @@ export function GoalCard({ goal, target, today }: { goal: GoalPhase | null; targ
           Chưa đặt calo và macro. <Link to="/settings" className="text-accent-bright">Đặt ngay</Link>
         </p>
       )}
-      {target && <p className="mt-3 text-[12px] text-ink-3">Mục tiêu mỗi ngày. Ghi bữa ăn để so sánh — có ở Sprint 4.</p>}
+      {target && <p className="mt-3 text-[12px] text-ink-3">Mục tiêu mỗi ngày. Tiến độ hôm nay xem ở thẻ Ăn uống.</p>}
     </GlassCard>
   )
 }
@@ -296,7 +296,7 @@ export function GoalCard({ goal, target, today }: { goal: GoalPhase | null; targ
 /* ---------------- Coming next ---------------- */
 export function ComingSoonCard() {
   const items = [
-    { icon: Salad, label: 'Ghi bữa ăn, nước, calo', sprint: 'Sprint 4', to: '/nutrition' },
+    { icon: CalendarDays, label: 'Lịch tập & ảnh tiến độ', sprint: 'Sprint 5', to: '/calendar' },
     { icon: Sparkles, label: 'AI Coach: dinh dưỡng, sức khoẻ, HLV', sprint: 'Sprint 6', to: '/ai' },
   ]
   return (

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { BodyLog, Exercise, ExerciseLog, GoalPhase, NutritionGoal, Profile, SetLog, SyncTable, WorkoutSession } from '../types/domain'
+import type { BodyLog, Exercise, ExerciseLog, Food, GoalPhase, MealItem, MealLog, NutritionGoal, Profile, SetLog, SyncTable, WaterLog, WorkoutSession } from '../types/domain'
 
 /** Pending change waiting to be pushed to Supabase */
 export interface OutboxItem {
@@ -33,6 +33,10 @@ export class LocalDb extends Dexie {
   workout_sessions!: EntityTable<WorkoutSession, 'id'>
   exercise_logs!: EntityTable<ExerciseLog, 'id'>
   set_logs!: EntityTable<SetLog, 'id'>
+  food_database!: EntityTable<Food, 'id'>
+  meal_logs!: EntityTable<MealLog, 'id'>
+  meal_items!: EntityTable<MealItem, 'id'>
+  water_logs!: EntityTable<WaterLog, 'id'>
   outbox!: EntityTable<OutboxItem, 'seq'>
   sync_meta!: EntityTable<SyncMeta, 'table'>
 
@@ -53,13 +57,24 @@ export class LocalDb extends Dexie {
       exercise_logs: 'id, user_id, workout_session_id, exercise_id',
       set_logs: 'id, user_id, exercise_log_id',
     })
+    // Sprint 4: nutrition. Only custom foods live here; system ones ship with the app.
+    this.version(3).stores({
+      food_database: 'id, user_id',
+      meal_logs: 'id, user_id, consumed_at',
+      meal_items: 'id, user_id, meal_log_id',
+      water_logs: 'id, user_id, consumed_at',
+    })
   }
 }
 
 export const db = new LocalDb()
 
 /** Every table holding the user's synced rows, parents before children. */
-export const SYNC_TABLES: SyncTable[] = ['profiles', 'goal_phases', 'nutrition_goals', 'body_logs', 'exercises', 'workout_sessions', 'exercise_logs', 'set_logs']
+export const SYNC_TABLES: SyncTable[] = [
+  'profiles', 'goal_phases', 'nutrition_goals', 'body_logs',
+  'exercises', 'workout_sessions', 'exercise_logs', 'set_logs',
+  'food_database', 'meal_logs', 'meal_items', 'water_logs',
+]
 /** Same, without profiles (keyed by user id instead of owning a user_id column). */
 export const OWNED_TABLES = SYNC_TABLES.filter((t) => t !== 'profiles') as Array<Exclude<SyncTable, 'profiles'>>
 

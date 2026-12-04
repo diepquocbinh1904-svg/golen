@@ -15,6 +15,10 @@ const sample = (owner = 'u1'): Backup => {
     workout_sessions: [],
     exercise_logs: [],
     set_logs: [],
+    food_database: [],
+    meal_logs: [],
+    meal_items: [],
+    water_logs: [],
   })
 }
 
@@ -37,7 +41,7 @@ describe('parseBackup', () => {
 it('version-1 files (no workout tables) still load', () => {
   const v1 = JSON.parse(JSON.stringify(sample())) as Record<string, unknown> & { tables: Record<string, unknown> }
   v1.version = 1
-  for (const t of ['exercises', 'workout_sessions', 'exercise_logs', 'set_logs']) delete v1.tables[t]
+  for (const t of ['exercises', 'workout_sessions', 'exercise_logs', 'set_logs', 'food_database', 'meal_logs', 'meal_items', 'water_logs']) delete v1.tables[t]
   expect(parseBackup(JSON.stringify(v1)).tables.set_logs).toEqual([])
 })
 

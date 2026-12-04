@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom'
 import { BodyLogSheet } from '../components/body/BodyLogSheet'
 import { Onboarding } from '../components/onboarding/Onboarding'
 import { ComingSoonCard, GoalCard, MilestonesCard, StreakCard, TodayLogCard, WeightCard } from '../components/dashboard/DashboardCards'
+import { TodayNutritionCard } from '../components/nutrition/NutritionSummary'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
-import { useBodyLogs, useGoals, useNutritionTargets, useProfile, useSyncStatus, useToday } from '../hooks/useData'
+import { useBodyLogs, useGoals, useNutritionData, useNutritionTargets, useProfile, useSyncStatus, useToday } from '../hooks/useData'
 import { greetingFor } from '../hooks/useToday'
 import { formatLongDate } from '../lib/format'
 import { targetOn } from '../services/goals'
+import { dayTotals, dayWater, waterTarget } from '../services/meals'
 import { ONBOARDED_KEY, shouldOnboard } from '../services/onboarding'
 
 export function DashboardPage() {
@@ -19,12 +21,13 @@ export function DashboardPage() {
   const goals = useGoals()
   const targets = useNutritionTargets()
   const logs = useBodyLogs()
+  const nutrition = useNutritionData()
   const [logOpen, setLogOpen] = useState(false)
   const sync = useSyncStatus()
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(ONBOARDED_KEY) === '1')
   const onboarding = shouldOnboard({ profile, logs, goals, dismissed, synced: sync.state === 'local' || sync.lastSyncedAt != null })
 
-  const loading = !profile || !goals || !targets || !logs
+  const loading = !profile || !goals || !targets || !logs || !nutrition
   const goal = goals?.find((g) => g.status === 'active') ?? null
   const target = targets ? targetOn(targets, today) : null
   const name = profile?.display_name
@@ -69,6 +72,15 @@ export function DashboardPage() {
           <WeightCard logs={logs} today={today} tz={tz} goal={goal} onLog={() => setLogOpen(true)} />
           <StreakCard logs={logs} today={today} tz={tz} profile={profile} />
           <MilestonesCard logs={logs} today={today} tz={tz} goal={goal} />
+          <TodayNutritionCard
+            totals={dayTotals(nutrition, today, tz)}
+            target={target}
+            water={dayWater(nutrition.water, today, tz).total}
+            waterGoal={waterTarget(logs.find((l) => l.weight_kg != null)?.weight_kg ?? null)}
+            waterLogs={dayWater(nutrition.water, today, tz).logs}
+            today={today}
+            tz={tz}
+          />
           <GoalCard goal={goal} target={target} today={today} />
           <TodayLogCard logs={logs} today={today} tz={tz} />
           <ComingSoonCard />

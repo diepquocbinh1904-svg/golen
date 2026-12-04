@@ -6,8 +6,9 @@ import { LOCAL_USER_ID } from '../data/repository'
 import { syncStore } from '../data/sync'
 import { localDate } from '../lib/dates'
 import { defaultProfile } from '../services/profile'
+import { SYSTEM_FOODS, type NutritionData } from '../services/meals'
 import { SYSTEM_EXERCISES, type WorkoutData } from '../services/workouts'
-import type { BodyLog, Exercise, GoalPhase, NutritionGoal, Profile } from '../types/domain'
+import type { BodyLog, Exercise, Food, GoalPhase, NutritionGoal, Profile } from '../types/domain'
 import { useNow } from './useToday'
 
 export function useUserId(): string {
@@ -82,5 +83,27 @@ export function useExercises(): Map<string, Exercise> | undefined {
   return useLiveQuery(async () => {
     const custom = (await db.exercises.where('user_id').equals(uid).toArray()).filter((e) => !e.deleted_at)
     return new Map([...SYSTEM_EXERCISES, ...custom].map((e) => [e.id, e]))
+  }, [uid])
+}
+
+/** All of the user's meal and water rows (live). */
+export function useNutritionData(): NutritionData | undefined {
+  const uid = useUserId()
+  return useLiveQuery(async () => {
+    const [mealLogs, items, water] = await Promise.all([
+      db.meal_logs.where('user_id').equals(uid).toArray(),
+      db.meal_items.where('user_id').equals(uid).toArray(),
+      db.water_logs.where('user_id').equals(uid).toArray(),
+    ])
+    return { mealLogs, items, water }
+  }, [uid])
+}
+
+/** System food library + the user's custom foods, by id. */
+export function useFoods(): Map<string, Food> | undefined {
+  const uid = useUserId()
+  return useLiveQuery(async () => {
+    const custom = (await db.food_database.where('user_id').equals(uid).toArray()).filter((f) => !f.deleted_at)
+    return new Map([...custom, ...SYSTEM_FOODS].map((f) => [f.id, f]))
   }, [uid])
 }
