@@ -194,11 +194,24 @@ export interface WaterLog extends OwnedRow {
   amount_ml: number
 }
 
+/* ---------------- Progress photos (Sprint 5) ---------------- */
+export type PhotoCategory = 'front' | 'side' | 'back' | 'other'
+
+export interface ProgressPhoto extends OwnedRow {
+  goal_phase_id: UUID | null
+  /** "<user_id>/<id>.jpg" in the private progress-photos bucket ("pending/…" until uploaded) */
+  storage_path: string
+  captured_at: ISODateTime
+  photo_category: PhotoCategory | null
+  notes: string | null
+}
+
 /** Tables synced so far */
 export type SyncTable =
   | 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs'
   | 'exercises' | 'workout_sessions' | 'exercise_logs' | 'set_logs'
   | 'food_database' | 'meal_logs' | 'meal_items' | 'water_logs'
+  | 'progress_photos'
 
 export interface SyncTableRow {
   profiles: Profile
@@ -213,4 +226,5 @@ export interface SyncTableRow {
   meal_logs: MealLog
   meal_items: MealItem
   water_logs: WaterLog
+  progress_photos: ProgressPhoto
 }

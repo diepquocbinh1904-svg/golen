@@ -1,7 +1,5 @@
 import {
   Apple,
-  CalendarCheck,
-  ClipboardList,
   Dumbbell,
   HeartPulse,
   ShieldAlert,
@@ -9,19 +7,6 @@ import {
   Target,
 } from 'lucide-react'
 import { ModulePage } from './ModulePage'
-
-export const CalendarPage = () => (
-  <ModulePage
-    eyebrow="Lịch"
-    title="Calendar"
-    sprint="Sprint 5"
-    intro="Lịch tháng cho thấy ngày tập, ngày nghỉ theo lịch, ngày bỏ lỡ, ngày đã ghi ăn và ghi cân."
-    sections={[
-      { icon: CalendarCheck, title: 'Lịch tháng', description: 'Ngày nghỉ đã lên kế hoạch không bị tính là bỏ tập.' },
-      { icon: ClipboardList, title: 'Chi tiết từng ngày', description: 'Bấm vào một ngày để xem toàn bộ những gì đã ghi.' },
-    ]}
-  />
-)
 
 export const AiCoachPage = () => (
   <ModulePage

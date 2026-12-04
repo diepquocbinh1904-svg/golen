@@ -1,4 +1,5 @@
 import { supabase } from '../integrations/supabase'
+import type { ProgressPhoto } from '../types/domain'
 import { db, OWNED_TABLES, SYNC_TABLES, type OutboxItem } from './localDb'
 import { getCurrentUserId, LOCAL_USER_ID, onLocalChange } from './repository'
 
@@ -72,7 +73,22 @@ async function push(): Promise<boolean> {
       await db.outbox.delete(item.seq!)
       continue
     }
-    const { error, status: httpStatus } = await supabase!.from(item.table).upsert(row)
+    let upsertRow = row
+    if (item.table === 'progress_photos') {
+      const prepared = await preparePhoto(row)
+      if ('error' in prepared) {
+        const e = prepared.error
+        if (isTransient(e)) {
+          await db.outbox.update(item.seq!, { attempts: item.attempts + 1, error: e.message ?? 'Tải ảnh thất bại' })
+          setStatus({ lastError: e.message ?? 'Tải ảnh thất bại' })
+          return false
+        }
+        await db.outbox.update(item.seq!, { attempts: item.attempts + 1, error: `Không tải được ảnh: ${e.message}`, blocked: true })
+        continue
+      }
+      upsertRow = prepared.row
+    }
+    const { error, status: httpStatus } = await supabase!.from(item.table).upsert(upsertRow)
     if (!error) {
       // only drop the queue entry if the row was not edited again meanwhile
       const latest = await db.table(item.table).get(item.row_id)
@@ -88,6 +104,30 @@ async function push(): Promise<boolean> {
     await db.outbox.update(item.seq!, { attempts: item.attempts + 1, error: friendlyError(e), blocked: true })
   }
   return true
+}
+
+export const PHOTO_BUCKET = 'progress-photos'
+export const photoPath = (uid: string, id: string) => `${uid}/${id}.jpg`
+
+/** Upload the image before its row, and point the row at the owner's folder. */
+async function preparePhoto(row: ProgressPhoto): Promise<{ row: ProgressPhoto } | { error: { message?: string; status?: number } }> {
+  const path = photoPath(getCurrentUserId(), row.id)
+  const bucket = supabase!.storage.from(PHOTO_BUCKET)
+  if (row.deleted_at) {
+    if (!row.storage_path.startsWith('pending/')) await bucket.remove([row.storage_path]) // best effort
+    await db.photo_files.delete(row.id)
+    return { row }
+  }
+  const file = await db.photo_files.get(row.id)
+  if (file && !file.uploaded) {
+    const { error } = await bucket.upload(path, file.blob, { upsert: true, contentType: 'image/jpeg' })
+    if (error) return { error: { message: error.message, status: Number((error as { statusCode?: string }).statusCode) || undefined } }
+    await db.photo_files.update(row.id, { uploaded: true })
+  }
+  if (row.storage_path === path) return { row }
+  // same updated_at on purpose: this is not a user edit
+  await db.progress_photos.update(row.id, { storage_path: path })
+  return { row: { ...row, storage_path: path } }
 }
 
 async function pull(): Promise<void> {
@@ -209,8 +249,8 @@ export async function adoptLocalData(uid: string): Promise<void> {
 
 /** Remove all local data (used on sign-out so another account never sees it). */
 export async function clearLocalData(): Promise<void> {
-  await db.transaction('rw', [...SYNC_TABLES.map((t) => db.table(t)), db.outbox, db.sync_meta], async () => {
-    await Promise.all([...SYNC_TABLES.map((t) => db.table(t).clear()), db.outbox.clear(), db.sync_meta.clear()])
+  await db.transaction('rw', [...SYNC_TABLES.map((t) => db.table(t)), db.outbox, db.sync_meta, db.photo_files], async () => {
+    await Promise.all([...SYNC_TABLES.map((t) => db.table(t).clear()), db.outbox.clear(), db.sync_meta.clear(), db.photo_files.clear()])
   })
   await refreshCounts()
 }

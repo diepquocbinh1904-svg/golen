@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Pencil, Plus, Scale, Trash2 } from 'lucide-react'
 import { BodyLogSheet } from '../components/body/BodyLogSheet'
+import { ProgressPhotos } from '../components/photos/ProgressPhotos'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Badge } from '../components/ui/Badge'
 import { Button, IconButton } from '../components/ui/Button'
@@ -126,6 +127,10 @@ export function ProgressPage() {
           </GlassCard>
         </div>
       )}
+
+      <div className="mt-4 xl:mt-5">
+        <ProgressPhotos />
+      </div>
 
       <BodyLogSheet open={editing !== null} log={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
     </>

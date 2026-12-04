@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useAuth } from '../app/authContext'
 import { db } from '../data/localDb'
 import { LOCAL_USER_ID } from '../data/repository'
@@ -8,7 +8,8 @@ import { localDate } from '../lib/dates'
 import { defaultProfile } from '../services/profile'
 import { SYSTEM_FOODS, type NutritionData } from '../services/meals'
 import { SYSTEM_EXERCISES, type WorkoutData } from '../services/workouts'
-import type { BodyLog, Exercise, Food, GoalPhase, NutritionGoal, Profile } from '../types/domain'
+import { loadPhotoBlob } from '../services/photos'
+import type { BodyLog, Exercise, Food, GoalPhase, NutritionGoal, Profile, ProgressPhoto } from '../types/domain'
 import { useNow } from './useToday'
 
 export function useUserId(): string {
@@ -106,4 +107,36 @@ export function useFoods(): Map<string, Food> | undefined {
     const custom = (await db.food_database.where('user_id').equals(uid).toArray()).filter((f) => !f.deleted_at)
     return new Map([...custom, ...SYSTEM_FOODS].map((f) => [f.id, f]))
   }, [uid])
+}
+
+/** The user's progress photos, newest first (live). */
+export function useProgressPhotos(): ProgressPhoto[] | undefined {
+  const uid = useUserId()
+  return useLiveQuery(
+    async () => (await db.progress_photos.where('user_id').equals(uid).toArray()).filter((p) => !p.deleted_at).sort((a, b) => b.captured_at.localeCompare(a.captured_at)),
+    [uid],
+  )
+}
+
+/** Object URL for a photo (local copy or private download). undefined = loading, null = unavailable. */
+export function usePhotoUrl(photo: ProgressPhoto | null): string | null | undefined {
+  const [state, setState] = useState<{ id: string; url: string | null } | null>(null)
+  const id = photo?.id
+  useEffect(() => {
+    if (!photo) return
+    let url: string | null = null
+    let alive = true
+    void loadPhotoBlob(photo).then((blob) => {
+      if (!alive) return
+      url = blob ? URL.createObjectURL(blob) : null
+      setState({ id: photo.id, url })
+    })
+    return () => {
+      alive = false
+      if (url) URL.revokeObjectURL(url)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the photo or its file location changes
+  }, [id, photo?.storage_path])
+  if (!photo) return null
+  return state?.id === photo.id ? state.url : undefined
 }

@@ -13,7 +13,7 @@ const ProgressPage = lazy(() => import('../pages/ProgressPage').then((m) => ({ d
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const WorkoutPage = lazy(() => import('../pages/WorkoutPage').then((m) => ({ default: m.WorkoutPage })))
 const NutritionPage = lazy(() => import('../pages/NutritionPage').then((m) => ({ default: m.NutritionPage })))
-const CalendarPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.CalendarPage })))
+const CalendarPage = lazy(() => import('../pages/CalendarPage').then((m) => ({ default: m.CalendarPage })))
 const AiCoachPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.AiCoachPage })))
 
 function PageFallback() {

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { BodyLog, Exercise, ExerciseLog, Food, GoalPhase, MealItem, MealLog, NutritionGoal, Profile, SetLog, SyncTable, WaterLog, WorkoutSession } from '../types/domain'
+import type { BodyLog, Exercise, ExerciseLog, Food, GoalPhase, MealItem, MealLog, NutritionGoal, Profile, ProgressPhoto, SetLog, SyncTable, WaterLog, WorkoutSession } from '../types/domain'
 
 /** Pending change waiting to be pushed to Supabase */
 export interface OutboxItem {
@@ -12,6 +12,13 @@ export interface OutboxItem {
   error: string | null
   /** Permanent errors (validation/permission) stop retrying until the user acts */
   blocked: boolean
+}
+
+/** Image bytes for a progress photo, kept on this device only (the row syncs; the file is uploaded to Storage). */
+export interface PhotoFile {
+  id: string
+  blob: Blob
+  uploaded: boolean
 }
 
 export interface SyncMeta {
@@ -37,6 +44,8 @@ export class LocalDb extends Dexie {
   meal_logs!: EntityTable<MealLog, 'id'>
   meal_items!: EntityTable<MealItem, 'id'>
   water_logs!: EntityTable<WaterLog, 'id'>
+  progress_photos!: EntityTable<ProgressPhoto, 'id'>
+  photo_files!: EntityTable<PhotoFile, 'id'>
   outbox!: EntityTable<OutboxItem, 'seq'>
   sync_meta!: EntityTable<SyncMeta, 'table'>
 
@@ -64,6 +73,11 @@ export class LocalDb extends Dexie {
       meal_items: 'id, user_id, meal_log_id',
       water_logs: 'id, user_id, consumed_at',
     })
+    // Sprint 5: progress photos. photo_files is a local cache, never synced as a table.
+    this.version(4).stores({
+      progress_photos: 'id, user_id, captured_at',
+      photo_files: 'id',
+    })
   }
 }
 
@@ -74,6 +88,7 @@ export const SYNC_TABLES: SyncTable[] = [
   'profiles', 'goal_phases', 'nutrition_goals', 'body_logs',
   'exercises', 'workout_sessions', 'exercise_logs', 'set_logs',
   'food_database', 'meal_logs', 'meal_items', 'water_logs',
+  'progress_photos',
 ]
 /** Same, without profiles (keyed by user id instead of owning a user_id column). */
 export const OWNED_TABLES = SYNC_TABLES.filter((t) => t !== 'profiles') as Array<Exclude<SyncTable, 'profiles'>>
