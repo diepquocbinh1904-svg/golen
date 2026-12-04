@@ -142,7 +142,7 @@ export function PhotoEstimate({ onBack, onAdd, available }: { onBack: () => void
           <button type="button" onClick={() => setRows(null)} className="min-h-11 text-sm text-ink-3">Phân tích lại</button>
         </>
       )}
-      <p className="text-[12px] text-ink-3">Ảnh chỉ được gửi tới AI (Claude) để ước tính, không lưu lại. Kết quả luôn gắn nhãn "ước tính" và có thể sai 20–40%.</p>
+      <p className="text-[12px] text-ink-3">Ảnh chỉ được gửi tới AI (Gemini hoặc Claude) để ước tính, app không lưu lại. Bản Gemini miễn phí có thể được Google dùng để cải thiện sản phẩm. Kết quả luôn gắn nhãn "ước tính" và có thể sai 20–40%.</p>
     </div>
   )
 }

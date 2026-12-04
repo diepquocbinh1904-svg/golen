@@ -1,15 +1,18 @@
 // Supabase Edge Function: AI Coach (Sprint 6).
 // The browser sends a compact snapshot of the user's own data; this function adds the
-// advisor's instructions, asks Claude, and returns a structured report. The API key
-// never leaves the server.
+// advisor's instructions, asks an AI model, and returns a structured report. API keys
+// never leave the server.
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
-//   ANTHROPIC_API_KEY   – required
-//   AI_ALLOWED_EMAILS   – required, comma-separated; only these accounts may spend the key
+//   AI_ALLOWED_EMAILS   – required, comma-separated; only these accounts may use the AI
+//   ANTHROPIC_API_KEY   – Claude (used when set)
+//   GEMINI_API_KEY      – Google Gemini, free tier (used when there is no Claude key)
+//   GEMINI_MODEL        – optional, default gemini-3.5-flash-lite
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MODEL = 'claude-opus-5-5'
+const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite'
 const MAX_SNAPSHOT_BYTES = 200_000
 const MAX_IMAGE_BYTES = 3_000_000 // base64 of a ≤1024 px JPEG is far below this
 
@@ -98,7 +101,7 @@ const SCHEMA = {
     red_flags: { type: 'array', items: { type: 'string' } },
     next_review: { type: 'string' },
   },
-} as const
+}
 
 const FOOD_PROMPT = `Bạn ước tính dinh dưỡng từ ảnh chụp bữa ăn cho app Golen (người dùng Việt Nam).
 - Liệt kê từng món/thành phần nhìn thấy, tên tiếng Việt thông dụng (ví dụ "Cơm trắng", "Thịt kho trứng", "Rau muống xào tỏi").
@@ -134,7 +137,7 @@ const FOOD_SCHEMA = {
     },
     notes: { type: 'string' },
   },
-} as const
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
@@ -153,7 +156,9 @@ Deno.serve(async (req) => {
   if (!auth.user || !email) return json({ error: 'Cần đăng nhập để dùng AI Coach.' }, 401)
   const allowed = (Deno.env.get('AI_ALLOWED_EMAILS') ?? '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
   if (!allowed.includes(email)) return json({ error: 'Tài khoản này chưa được bật AI Coach (thiếu trong AI_ALLOWED_EMAILS).' }, 403)
-  if (!Deno.env.get('ANTHROPIC_API_KEY')) return json({ error: 'Máy chủ chưa có ANTHROPIC_API_KEY.' }, 500)
+  if (!Deno.env.get('ANTHROPIC_API_KEY') && !Deno.env.get('GEMINI_API_KEY')) {
+    return json({ error: 'Máy chủ chưa có key AI (GEMINI_API_KEY hoặc ANTHROPIC_API_KEY).' }, 500)
+  }
 
   let body: { mode?: 'report' | 'food_photo'; role?: Role; snapshot?: unknown; question?: string; image?: string; hint?: string }
   try {
@@ -169,37 +174,110 @@ Deno.serve(async (req) => {
   if (snapshot.length > MAX_SNAPSHOT_BYTES) return json({ error: 'Dữ liệu quá lớn.' }, 413)
   const question = typeof body.question === 'string' ? body.question.slice(0, 1000).trim() : ''
 
-  const client = new Anthropic()
+  const userText = `Dữ liệu của tôi (JSON):\n${snapshot}${question ? `\n\nCâu hỏi thêm của tôi: ${question}` : ''}`
+  const r = await ask({ system: `${COMMON}\n\n${ROLE_PROMPT[role]}`, text: userText, schema: SCHEMA, effort: 'medium', maxTokens: 16000 })
+  if (r instanceof Response) return r
+  const a = r.data as Record<string, unknown>
+  const list = (v: unknown) => (Array.isArray(v) ? v : [])
+  const analysis = {
+    summary: String(a.summary ?? ''),
+    observations: list(a.observations),
+    recommendations: list(a.recommendations).map((x) => ({ proposed_targets: null, kind: 'other', ...(x as object) })),
+    confidence: ['low', 'medium', 'high'].includes(a.confidence as string) ? a.confidence : 'low',
+    missing_data: list(a.missing_data),
+    red_flags: list(a.red_flags),
+    next_review: String(a.next_review ?? ''),
+  }
+  return json({ analysis, model: r.model })
+})
+
+interface AskInput {
+  system: string
+  text: string
+  image?: string // base64 JPEG
+  schema: Record<string, unknown>
+  effort: 'low' | 'medium'
+  maxTokens: number
+}
+
+/** One structured-JSON request to whichever provider has a key. Returns a Response on failure. */
+function ask(i: AskInput): Promise<{ data: unknown; model: string } | Response> {
+  return Deno.env.get('ANTHROPIC_API_KEY') ? askClaude(i) : askGemini(i)
+}
+
+async function askClaude(i: AskInput) {
   try {
-    const stream = client.beta.messages.stream({
+    const stream = new Anthropic().beta.messages.stream({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: i.maxTokens,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-      system: [{ type: 'text', text: `${COMMON}\n\n${ROLE_PROMPT[role]}`, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: i.effort, format: { type: 'json_schema', schema: i.schema } },
+      system: [{ type: 'text', text: i.system, cache_control: { type: 'ephemeral' } }],
       messages: [
         {
           role: 'user',
-          content: `Dữ liệu của tôi (JSON):\n${snapshot}${question ? `\n\nCâu hỏi thêm của tôi: ${question}` : ''}`,
+          content: i.image
+            ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: i.image } }, { type: 'text', text: i.text }]
+            : i.text,
         },
       ],
     })
     const msg = await stream.finalMessage()
-    if (msg.stop_reason === 'refusal') return json({ error: 'AI từ chối phân tích yêu cầu này. Thử đặt câu hỏi khác.' }, 422)
+    if (msg.stop_reason === 'refusal') return json({ error: 'AI từ chối phân tích yêu cầu này. Thử lại với nội dung khác.' }, 422)
     if (msg.stop_reason === 'max_tokens') return json({ error: 'Câu trả lời quá dài, bị cắt. Thử lại.' }, 502)
     const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    return json({ analysis: JSON.parse(text), model: msg.model })
+    return { data: JSON.parse(text), model: msg.model }
   } catch (err) {
-    return apiError(err)
+    if (err instanceof Anthropic.RateLimitError) return json({ error: 'AI đang quá tải, thử lại sau ít phút.' }, 429)
+    if (err instanceof Anthropic.AuthenticationError) return json({ error: 'ANTHROPIC_API_KEY trên máy chủ không hợp lệ.' }, 500)
+    if (err instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${err.status}).` }, 502)
+    return json({ error: 'Không phân tích được, thử lại.' }, 500)
   }
-})
+}
 
-function apiError(err: unknown) {
-  if (err instanceof Anthropic.RateLimitError) return json({ error: 'AI đang quá tải, thử lại sau ít phút.' }, 429)
-  if (err instanceof Anthropic.AuthenticationError) return json({ error: 'ANTHROPIC_API_KEY trên máy chủ không hợp lệ.' }, 500)
-  if (err instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${err.status}).` }, 502)
-  return json({ error: 'Không phân tích được, thử lại.' }, 500)
+async function askGemini(i: AskInput, withSchema = true): Promise<{ data: unknown; model: string } | Response> {
+  const parts: unknown[] = []
+  if (i.image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: i.image } })
+  parts.push({ text: i.text })
+  // Without native schema support the schema goes into the instructions instead.
+  const system = withSchema ? i.system : `${i.system}\n\nChỉ trả về đúng một đối tượng JSON theo JSON Schema sau, không thêm chữ nào khác:\n${JSON.stringify(i.schema)}`
+  const generationConfig: Record<string, unknown> = { responseMimeType: 'application/json', maxOutputTokens: i.maxTokens, temperature: 0.4 }
+  if (withSchema) generationConfig.responseJsonSchema = i.schema
+
+  let res: Response
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')! },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig }),
+    })
+  } catch {
+    return json({ error: 'Không kết nối được Gemini, thử lại.' }, 502)
+  }
+  const body = await res.json().catch(() => null)
+  if (!res.ok) {
+    const e = body?.error ?? {}
+    const msg = String(e.message ?? '')
+    const reasons = JSON.stringify(e.details ?? '')
+    console.error('gemini', res.status, e.status, msg.slice(0, 300))
+    if (withSchema && res.status === 400 && /responseJsonSchema|json_schema|Unknown name|schema/i.test(msg)) return askGemini(i, false)
+    if (res.status === 429) return json({ error: 'Đã hết lượt AI miễn phí tạm thời (giới hạn theo phút/ngày). Thử lại sau.' }, 429)
+    if (reasons.includes('API_KEY_INVALID') || res.status === 401 || res.status === 403) return json({ error: 'GEMINI_API_KEY trên máy chủ không hợp lệ.' }, 500)
+    if (e.status === 'FAILED_PRECONDITION') return json({ error: 'Gemini miễn phí chưa hỗ trợ ở khu vực này.' }, 502)
+    if (res.status === 404) return json({ error: `Không tìm thấy model ${GEMINI_MODEL}. Đặt GEMINI_MODEL khác.` }, 502)
+    return json({ error: `Lỗi Gemini (${res.status}).` }, 502)
+  }
+  const cand = body?.candidates?.[0]
+  const text = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
+  if (!text) return json({ error: 'AI không trả lời yêu cầu này (bị chặn hoặc rỗng). Thử lại.' }, 422)
+  if (cand?.finishReason === 'MAX_TOKENS') return json({ error: 'Câu trả lời quá dài, bị cắt. Thử lại.' }, 502)
+  try {
+    const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '')
+    return { data: JSON.parse(cleaned), model: body?.modelVersion ?? GEMINI_MODEL }
+  } catch {
+    return json({ error: 'AI trả về dữ liệu lỗi, thử lại.' }, 502)
+  }
 }
 
 /** Photo of a meal → list of foods with estimated portions and macros. Nothing is stored here. */
@@ -207,30 +285,9 @@ async function analyzeFood(image: string | undefined, hint: string | undefined) 
   if (typeof image !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'Ảnh không hợp lệ.' }, 400)
   if (image.length > MAX_IMAGE_BYTES) return json({ error: 'Ảnh quá lớn.' }, 413)
   const note = typeof hint === 'string' ? hint.slice(0, 300).trim() : ''
-  try {
-    const stream = new Anthropic().beta.messages.stream({
-      model: MODEL,
-      max_tokens: 8000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
-      system: [{ type: 'text', text: FOOD_PROMPT, cache_control: { type: 'ephemeral' } }],
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
-            { type: 'text', text: note ? `Ước tính bữa ăn trong ảnh. Ghi chú của tôi: ${note}` : 'Ước tính bữa ăn trong ảnh.' },
-          ],
-        },
-      ],
-    })
-    const msg = await stream.finalMessage()
-    if (msg.stop_reason === 'refusal') return json({ error: 'AI không phân tích được ảnh này.' }, 422)
-    if (msg.stop_reason === 'max_tokens') return json({ error: 'Câu trả lời bị cắt, thử lại.' }, 502)
-    const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    return json({ analysis: JSON.parse(text), model: msg.model })
-  } catch (err) {
-    return apiError(err)
-  }
+  const text = note ? `Ước tính bữa ăn trong ảnh. Ghi chú của tôi: ${note}` : 'Ước tính bữa ăn trong ảnh.'
+  const r = await ask({ system: FOOD_PROMPT, text, image, schema: FOOD_SCHEMA, effort: 'low', maxTokens: 8000 })
+  if (r instanceof Response) return r
+  const a = r.data as { items?: unknown; notes?: unknown }
+  return json({ analysis: { items: Array.isArray(a.items) ? a.items : [], notes: String(a.notes ?? '') }, model: r.model })
 }

@@ -67,7 +67,7 @@ export function AiCoachPage() {
         <ShieldAlert className="mt-0.5 shrink-0 text-warning" size={20} aria-hidden />
         <p>
           AI <b className="text-ink">không phải bác sĩ</b>, không chẩn đoán và không thay thế chỉ định điều trị. Mọi đề xuất đều nêu căn cứ và chỉ áp dụng khi bạn bấm đồng ý.
-          Khi phân tích, dữ liệu 4 tuần gần nhất (cân nặng, ăn uống, buổi tập, bệnh nền bạn khai) được gửi tới Claude (Anthropic) qua máy chủ của bạn.
+          Khi phân tích, dữ liệu 4 tuần gần nhất (cân nặng, ăn uống, buổi tập, bệnh nền bạn khai) được gửi tới AI (Gemini của Google hoặc Claude của Anthropic) qua máy chủ của bạn. Bản Gemini miễn phí có thể được Google dùng để cải thiện sản phẩm.
         </p>
       </div>
 

@@ -40,12 +40,15 @@ Làm các bước dưới đây để có **đăng nhập + đồng bộ iPhone 
 - Supabase → Table Editor → `body_logs` thấy bản ghi.
 - Dữ liệu đã ghi ở chế độ "Lưu trên máy này" trước khi đăng nhập sẽ tự chuyển lên tài khoản.
 
-## 6. Bật AI Coach (tuỳ chọn, tốn phí API)
-AI Coach gọi Claude qua một Edge Function trên Supabase, nên khoá API chỉ nằm trên máy chủ, không nằm trong app.
+## 6. Bật AI Coach (tuỳ chọn)
+AI Coach (báo cáo tuần, chụp ảnh món ăn) gọi AI qua một Edge Function trên Supabase, nên khoá API chỉ nằm trên máy chủ, không nằm trong app. Có 2 lựa chọn, đặt key nào thì dùng AI đó (có cả hai thì ưu tiên Claude):
 
-1. Tạo khoá API tại https://platform.claude.com (Settings → API keys) và nạp ít tiền vào tài khoản. Mỗi lần phân tích tốn khoảng vài nghìn đồng.
-2. Supabase → **Edge Functions → Secrets** → thêm 2 secret (tự gõ, không gửi khoá cho ai, kể cả Claude):
-   - `ANTHROPIC_API_KEY` = khoá vừa tạo
+- **Gemini (miễn phí)**: tạo key tại https://aistudio.google.com/apikey. Có giới hạn số lượt mỗi phút/ngày; dữ liệu gửi lên ở bản miễn phí có thể được Google dùng để cải thiện sản phẩm. Model mặc định `gemini-3.5-flash-lite`, đổi bằng secret `GEMINI_MODEL` nếu cần.
+- **Claude (trả phí)**: tạo key tại https://platform.claude.com (Settings → API keys) và nạp ít tiền. Mỗi lần phân tích tốn khoảng vài nghìn đồng.
+
+1. Tạo key theo một trong hai cách trên.
+2. Supabase → **Edge Functions → Secrets** → thêm secret (tự gõ, không gửi khoá cho ai, kể cả Claude):
+   - `GEMINI_API_KEY` hoặc `ANTHROPIC_API_KEY` = khoá vừa tạo
    - `AI_ALLOWED_EMAILS` = email tài khoản Golen của bạn (nhiều email cách nhau bằng dấu phẩy). Chỉ những tài khoản này được dùng AI, để người lạ đăng ký app không tiêu tiền của bạn.
 3. **Edge Functions → Deploy a new function → Via Editor**, tên `ai-coach`, dán nội dung `supabase/functions/ai-coach/index.ts`, bấm **Deploy**.
    (Hoặc dùng CLI: `supabase functions deploy ai-coach`.)
