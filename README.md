@@ -1,0 +1,38 @@
+# Personal Gym Tracker
+
+App theo dõi tập gym cá nhân: ghi cân nặng mỗi ngày, mục tiêu (giảm mỡ / tăng cơ…), mục tiêu dinh dưỡng, biểu đồ tiến độ. Giao diện navy "liquid glass", tối ưu cho iPhone, dùng được cả khi không có mạng.
+
+**Đang làm:** Phase 2 xong (dữ liệu, đăng nhập, đồng bộ Supabase). Sắp tới: buổi tập + thư viện bài tập, dinh dưỡng, AI Coach.
+
+## Chạy thử trên máy
+
+Cần [Node.js](https://nodejs.org) 20 trở lên.
+
+```bash
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173 → chọn **"Dùng trên máy này, chưa đồng bộ"** để dùng ngay, không cần tài khoản (dữ liệu nằm trong trình duyệt của bạn).
+
+Muốn có đăng nhập + đồng bộ: xem [docs/SETUP-SUPABASE.md](docs/SETUP-SUPABASE.md).
+
+## Công nghệ
+
+- React 19 + TypeScript + Vite, Tailwind CSS v4
+- Dexie (IndexedDB): lưu trên máy trước, đồng bộ sau (local-first, offline)
+- Supabase (Postgres + Row Level Security): mỗi người chỉ thấy dữ liệu của mình
+- PWA: cài lên màn hình chính iPhone
+
+## Cấu trúc
+
+```
+src/
+  app/          routing, đăng nhập
+  components/   UI (glass card, sheet, chart…)
+  pages/        các màn hình
+  services/     logic nghiệp vụ (cân nặng, mục tiêu, hồ sơ)
+  data/         IndexedDB + đồng bộ
+supabase/migrations/   bảng + bảo mật
+docs/                  hướng dẫn, đặc tả bổ sung
+```

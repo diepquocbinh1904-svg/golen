@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens — "Navy Liquid Glass"
+   Every color/radius/font in the app comes from here.
+   ============================================================ */
+@theme {
+  /* Navy surfaces (darkest → lightest) */
+  --color-navy-1000: #03070F;
+  --color-navy-950: #050B1A;
+  --color-navy-900: #0A1530;
+  --color-navy-800: #102047;
+  --color-navy-700: #1A2F63;
+  --color-navy-600: #284388;
+  --color-navy-500: #3A5AAE;
+
+  /* Text */
+  --color-ink: #F5F8FF;
+  --color-ink-2: #AFBBD6;
+  --color-ink-3: #7183A8;
+
+  /* Accent — electric blue glow */
+  --color-accent: #4C8DFF;
+  --color-accent-bright: #7FB0FF;
+  --color-accent-deep: #2563EB;
+
+  /* Status */
+  --color-success: #3DDC97;
+  --color-warning: #FFB547;
+  --color-danger: #FF6B7A;
+
+  /* Macros (fixed meaning everywhere) */
+  --color-protein: #5EEAD4;
+  --color-carbs: #FCD34D;
+  --color-fat: #F9A8D4;
+
+  /* Type */
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Lexend Variable","Inter Variable", -apple-system, system-ui, sans-serif;
+
+  /* Radius */
+  --radius-card: 1.5rem;
+  --radius-control: 1rem;
+  --radius-pill: 999px;
+}
+
+/* ---------- Base ---------- */
+html {
+  background: var(--color-navy-950);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+/* iOS zooms into inputs below 16px — keep them at 16px */
+input, select, textarea { font-size: 16px; }
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-bright);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Liquid glass ---------- */
+/* Base glass: translucent fill + blur + bright top edge to fake light from above */
+@utility glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.035) 55%, rgb(255 255 255 / 0.06));
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    0 12px 40px rgb(1 5 20 / 0.45);
+}
+/* Stronger glass for floating chrome (nav bar, sheets) */
+@utility glass-strong {
+  background: linear-gradient(160deg, rgb(26 47 99 / 0.62), rgb(10 21 48 / 0.72));
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 20px 60px rgb(1 5 20 / 0.6);
+}
+/* Small glass chips / icon buttons */
+@utility glass-chip {
+  background: rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+@utility glow-accent {
+  box-shadow: 0 0 0 1px rgb(127 176 255 / 0.35), 0 8px 30px rgb(76 141 255 / 0.45);
+}
+
+@utility tabular { font-variant-numeric: tabular-nums; }
+
+/* iPhone safe areas */
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
