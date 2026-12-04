@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -6,10 +6,12 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string
   error?: string
   suffix?: string
+  /** Interactive element at the end of the input (e.g. show/hide password). */
+  trailing?: ReactNode
 }
 
 /** Text/number input. Always 16px text so iOS Safari does not zoom in. */
-export function Field({ label, hint, error, suffix, className, id, ...rest }: FieldProps) {
+export function Field({ label, hint, error, suffix, trailing, className, id, ...rest }: FieldProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const msgId = `${inputId}-msg`
@@ -32,6 +34,7 @@ export function Field({ label, hint, error, suffix, className, id, ...rest }: Fi
           {...rest}
         />
         {suffix && <span className="ml-2 text-sm text-ink-3">{suffix}</span>}
+        {trailing}
       </div>
       {(error || hint) && (
         <p id={msgId} className={cn('text-[13px]', error ? 'text-danger' : 'text-ink-3')}>
