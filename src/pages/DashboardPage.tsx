@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BodyLogSheet } from '../components/body/BodyLogSheet'
-import { ComingSoonCard, GoalCard, TodayLogCard, WeekCard, WeightCard } from '../components/dashboard/DashboardCards'
+import { ComingSoonCard, GoalCard, MilestonesCard, StreakCard, TodayLogCard, WeightCard } from '../components/dashboard/DashboardCards'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -56,24 +56,28 @@ export function DashboardPage() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="glass h-48 animate-pulse rounded-card" />
+            <div key={i} className="surface h-48 animate-pulse rounded-card" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
           <WeightCard logs={logs} today={today} tz={tz} goal={goal} onLog={() => setLogOpen(true)} />
-          <WeekCard logs={logs} today={today} tz={tz} profile={profile} />
+          <StreakCard logs={logs} today={today} tz={tz} profile={profile} />
+          <MilestonesCard logs={logs} today={today} tz={tz} goal={goal} />
           <GoalCard goal={goal} target={target} today={today} />
           <TodayLogCard logs={logs} today={today} tz={tz} />
           <ComingSoonCard />
         </div>
       )}
 
+      {/* Room for the floating button so it never covers the last card */}
+      <div className="h-16 md:hidden" aria-hidden />
+
       {/* Mobile floating action, above the tab bar */}
       <button
         type="button"
         onClick={() => setLogOpen(true)}
-        className="glow-accent fixed right-4 z-20 flex h-14 items-center gap-2 rounded-pill bg-accent px-5 font-medium text-white active:scale-95 md:hidden"
+        className="glow-accent pressable fixed right-4 z-20 flex h-14 cursor-pointer items-center gap-2 rounded-pill bg-accent px-5 font-semibold text-white md:hidden"
         style={{ bottom: 'calc(max(12px, env(safe-area-inset-bottom) - 6px) + 84px)' }}
       >
         <Plus size={20} aria-hidden />

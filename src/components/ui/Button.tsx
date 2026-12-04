@@ -30,7 +30,7 @@ export function Button({ variant = 'glass', size = 'md', icon, trailingIcon, cla
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-pill font-medium transition active:scale-[0.98] disabled:opacity-50',
+        'pressable inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill font-medium disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],
         trailingIcon && 'pr-1.5',
@@ -58,7 +58,7 @@ export function IconButton({ label, children, className, type = 'button', ...res
       type={type}
       aria-label={label}
       title={label}
-      className={cn('glass-chip grid size-11 place-items-center rounded-full text-ink-2 transition hover:text-ink active:scale-95', className)}
+      className={cn('glass-chip pressable grid size-11 cursor-pointer place-items-center rounded-full text-ink-2 hover:text-ink', className)}
       {...rest}
     >
       {children}

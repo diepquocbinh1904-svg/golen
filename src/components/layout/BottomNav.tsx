@@ -5,7 +5,7 @@ import { BOTTOM_BAR_ITEMS, MORE_ITEMS } from '../../app/navigation'
 import { cn } from '../../lib/cn'
 import { Sheet } from '../ui/Sheet'
 
-const itemClass = 'flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium transition active:scale-95'
+const itemClass = 'flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[12px] font-medium pressable'
 
 /** Floating liquid-glass tab bar for phones. Sits above the iPhone home indicator. */
 export function BottomNav() {
@@ -59,7 +59,7 @@ export function BottomNav() {
                   setMoreOpen(false)
                   navigate(path)
                 }}
-                className="glass-chip flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-base font-medium"
+                className="glass-chip pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-base font-medium"
               >
                 <Icon size={20} className="text-accent-bright" aria-hidden />
                 {label}

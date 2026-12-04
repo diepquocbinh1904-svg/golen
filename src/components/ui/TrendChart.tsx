@@ -74,7 +74,7 @@ export function TrendChart({ points, height = 96, summary, unit = '' }: TrendCha
         />
       )}
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-ink-3">
+      <div className="mt-2 flex justify-between text-[12px] text-ink-3">
         {points.map((p, i) => (
           <span key={i} className={p.value == null ? 'opacity-50' : ''}>{p.label}</span>
         ))}

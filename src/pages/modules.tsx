@@ -65,7 +65,7 @@ export const AiCoachPage = () => (
     sprint="Sprint 6"
     intro="Ba vai trò cố vấn cùng đọc dữ liệu thật của bạn. Mọi đề xuất đều nêu dữ liệu làm căn cứ, mức độ tin cậy và phần còn thiếu. AI không tự đổi mục tiêu hay giáo án khi chưa được bạn đồng ý."
     note={
-      <div className="glass mb-5 flex gap-3 rounded-card border-warning/30 p-4 text-sm leading-relaxed text-ink-2">
+      <div className="surface mb-5 flex gap-3 rounded-card border-warning/30 p-4 text-sm leading-relaxed text-ink-2">
         <ShieldAlert className="mt-0.5 shrink-0 text-warning" size={20} aria-hidden />
         <p>
           AI <b className="text-ink">không phải bác sĩ</b> và không chẩn đoán bệnh. Với bệnh nền, AI điều chỉnh bài tập và món ăn theo thông tin bạn khai báo trong Cài đặt, nêu rõ giới hạn
