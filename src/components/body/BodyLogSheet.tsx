@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useToday } from '../../hooks/useData'
+import { useJustOpened } from '../../hooks/useJustOpened'
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '../../lib/dates'
 import { numberField } from '../../lib/validation'
 import { BODY_FAT_METHOD_LABEL, createBodyLog, updateBodyLog, validateBodyLog, type BodyLogInput } from '../../services/bodyLogs'
@@ -9,7 +10,7 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { SelectField, TextAreaField } from '../ui/FormControls'
 import { Sheet } from '../ui/Sheet'
-import { useToast } from '../ui/Toast'
+import { useToast } from '../ui/toastContext'
 
 const MEASURES = [
   ['waist_cm', 'Vòng eo'],
@@ -46,13 +47,11 @@ export function BodyLogSheet({ open, onClose, log = null }: { open: boolean; onC
   const [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (open) {
-      setF(initial(log, tz))
-      setErrors({})
-      setMore(!!log && MEASURES.some(([k]) => log[k] != null || log.body_fat_pct != null))
-    }
-  }, [open, log, tz])
+  if (useJustOpened(open)) {
+    setF(initial(log, tz))
+    setErrors({})
+    setMore(!!log && MEASURES.some(([k]) => log[k] != null || log.body_fat_pct != null))
+  }
 
   const set = (k: keyof FormState) => (e: { target: { value: string } }) => {
     setF((s) => ({ ...s, [k]: e.target.value }))

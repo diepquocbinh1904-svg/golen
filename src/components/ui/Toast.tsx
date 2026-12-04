@@ -1,15 +1,13 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { ToastContext, type Tone } from './toastContext'
 
-type Tone = 'success' | 'error'
 interface ToastItem {
   id: number
   tone: Tone
   message: string
 }
-
-const ToastContext = createContext<(message: string, tone?: Tone) => void>(() => {})
 
 /** Every save shows a clear success or failure (spec: no silent failures). */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -50,5 +48,3 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   )
 }
-
-export const useToast = () => useContext(ToastContext)

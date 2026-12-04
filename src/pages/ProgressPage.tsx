@@ -7,9 +7,9 @@ import { Button, IconButton } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Segmented } from '../components/ui/FormControls'
 import { GlassCard } from '../components/ui/GlassCard'
-import { useToast } from '../components/ui/Toast'
+import { useToast } from '../components/ui/toastContext'
 import { TrendChart } from '../components/ui/TrendChart'
-import { useBodyLogs, useToday } from '../hooks/useData'
+import { useBodyLogs, useGoals, useToday } from '../hooks/useData'
 import { formatKg, formatNumber, formatSigned, formatTime } from '../lib/format'
 import { localDate } from '../lib/dates'
 import { BODY_FAT_METHOD_LABEL, dailyWeights, deleteBodyLog, weightSummary } from '../services/bodyLogs'
@@ -25,6 +25,7 @@ const RANGES: Array<{ value: Range; label: string }> = [
 
 export function ProgressPage() {
   const logs = useBodyLogs()
+  const goal = useGoals()?.find((g) => g.status === 'active') ?? null
   const { today, tz } = useToday()
   const toast = useToast()
   const [range, setRange] = useState<Range>('30')
@@ -74,7 +75,7 @@ export function ProgressPage() {
           <GlassCard title="Xu hướng cân nặng">
             <Segmented label="Khoảng thời gian" options={RANGES} value={range} onChange={setRange} />
             <div className="mt-5">
-              <TrendChart points={points} height={160} summary={`Cân nặng ${range} ngày qua, ${recorded} ngày có ghi`} />
+              <TrendChart points={points} height={160} target={goal?.target_weight_kg} summary={`Cân nặng ${range} ngày qua, ${recorded} ngày có ghi`} />
             </div>
             <p className="mt-3 text-[12px] text-ink-3">{recorded}/{range} ngày có ghi. Ngày không ghi để trống, không tự ước lượng.</p>
             {summary && (

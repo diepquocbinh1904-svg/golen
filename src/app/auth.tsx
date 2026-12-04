@@ -1,29 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../integrations/supabase'
 import { requestPersistentStorage } from '../data/localDb'
 import { LOCAL_USER_ID, setCurrentUserId } from '../data/repository'
 import { adoptLocalData, clearLocalData, startSyncEngine, syncNow } from '../data/sync'
+import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 
-/**
- * - loading:    restoring session
- * - signed_in:  cloud account, data syncs between devices
- * - local:      no account (cloud not configured, or user chose "use on this device")
- * - signed_out: cloud configured, needs login
- */
-export type AuthStatus = 'loading' | 'signed_in' | 'local' | 'signed_out'
-
-interface AuthContextValue {
-  status: AuthStatus
-  user: User | null
-  cloudAvailable: boolean
-  signIn: (email: string, password: string) => Promise<string | null>
-  signUp: (email: string, password: string) => Promise<string | null>
-  continueLocally: () => void
-  signOut: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
 const LOCAL_CHOICE_KEY = 'gt.useLocalOnly'
 
 function authErrorVi(message: string): string {
@@ -36,7 +18,7 @@ function authErrorVi(message: string): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>('loading')
+  const [status, setStatus] = useState<AuthStatus>(() => (supabase ? 'loading' : 'local'))
   const [user, setUser] = useState<User | null>(null)
 
   const applyUser = useCallback(async (u: User | null) => {
@@ -57,10 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void requestPersistentStorage()
     startSyncEngine()
-    if (!supabase) {
-      void applyUser(null)
-      return
-    }
+    if (!supabase) return // no cloud: initial state is already 'local'
     // getSession reads the stored session — works offline
     void supabase.auth.getSession().then(({ data }) => applyUser(data.session?.user ?? null))
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
@@ -101,10 +80,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
-  return ctx
 }

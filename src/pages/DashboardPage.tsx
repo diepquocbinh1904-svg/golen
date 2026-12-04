@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BodyLogSheet } from '../components/body/BodyLogSheet'
+import { Onboarding } from '../components/onboarding/Onboarding'
 import { ComingSoonCard, GoalCard, MilestonesCard, StreakCard, TodayLogCard, WeightCard } from '../components/dashboard/DashboardCards'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
-import { useBodyLogs, useGoals, useNutritionTargets, useProfile, useToday } from '../hooks/useData'
+import { useBodyLogs, useGoals, useNutritionTargets, useProfile, useSyncStatus, useToday } from '../hooks/useData'
 import { greetingFor } from '../hooks/useToday'
 import { formatLongDate } from '../lib/format'
 import { targetOn } from '../services/goals'
+import { ONBOARDED_KEY, shouldOnboard } from '../services/onboarding'
 
 export function DashboardPage() {
   const { now, today, tz } = useToday()
@@ -18,6 +20,9 @@ export function DashboardPage() {
   const targets = useNutritionTargets()
   const logs = useBodyLogs()
   const [logOpen, setLogOpen] = useState(false)
+  const sync = useSyncStatus()
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(ONBOARDED_KEY) === '1')
+  const onboarding = shouldOnboard({ profile, logs, goals, dismissed, synced: sync.state === 'local' || sync.lastSyncedAt != null })
 
   const loading = !profile || !goals || !targets || !logs
   const goal = goals?.find((g) => g.status === 'active') ?? null
@@ -85,6 +90,7 @@ export function DashboardPage() {
       </button>
 
       <BodyLogSheet open={logOpen} onClose={() => setLogOpen(false)} />
+      {onboarding && <Onboarding today={today} onDone={() => setDismissed(true)} />}
     </>
   )
 }

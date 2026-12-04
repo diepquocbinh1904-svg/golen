@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useBodyLogs, useToday } from '../../hooks/useData'
+import { useJustOpened } from '../../hooks/useJustOpened'
 import { numberField } from '../../lib/validation'
 import { createGoal, GOAL_TYPE_LABEL, updateGoal, validateGoal, type GoalInput } from '../../services/goals'
 import type { GoalPhase, GoalType } from '../../types/domain'
@@ -7,7 +8,7 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { SelectField, TextAreaField } from '../ui/FormControls'
 import { Sheet } from '../ui/Sheet'
-import { useToast } from '../ui/Toast'
+import { useToast } from '../ui/toastContext'
 
 interface Draft {
   name: string
@@ -32,8 +33,7 @@ export function GoalSheet({ open, onClose, goal }: { open: boolean; onClose: () 
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
+  if (useJustOpened(open)) {
     const latestWeight = logs?.find((l) => l.weight_kg != null)?.weight_kg ?? null
     setErrors({})
     setD({
@@ -48,8 +48,7 @@ export function GoalSheet({ open, onClose, goal }: { open: boolean; onClose: () 
       notes: goal?.notes ?? '',
       activate: !goal,
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, goal])
+  }
 
   if (!d) return null
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => {

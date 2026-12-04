@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { formatKg } from '../../lib/format'
 
 export interface TrendPoint {
   label: string
@@ -12,10 +13,12 @@ interface TrendChartProps {
   /** Text alternative for screen readers (spec: charts need textual summaries) */
   summary: string
   unit?: string
+  /** Goal weight: drawn as a dashed line (kg) */
+  target?: number | null
 }
 
 /** Lightweight SVG line chart. Replaced by a full chart library decision in Sprint 5. */
-export function TrendChart({ points, height = 96, summary, unit = '' }: TrendChartProps) {
+export function TrendChart({ points, height = 96, summary, unit = '', target = null }: TrendChartProps) {
   const id = useId()
   const W = 320
   const pad = 8
@@ -23,8 +26,10 @@ export function TrendChart({ points, height = 96, summary, unit = '' }: TrendCha
   if (vals.length < 2) {
     return <p className="py-6 text-center text-sm text-ink-3">Cần ít nhất 2 lần ghi để vẽ xu hướng.</p>
   }
-  const min = Math.min(...vals)
-  const max = Math.max(...vals)
+  // Include the goal in the scale so the distance to it is honest
+  const scaleVals = target != null ? [...vals, target] : vals
+  const min = Math.min(...scaleVals)
+  const max = Math.max(...scaleVals)
   const span = max - min || 1
   const x = (i: number) => (points.length === 1 ? W / 2 : (i / (points.length - 1)) * W)
   const y = (v: number) => pad + (1 - (v - min) / span) * (height - pad * 2)
@@ -53,6 +58,9 @@ export function TrendChart({ points, height = 96, summary, unit = '' }: TrendCha
             <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
           </linearGradient>
         </defs>
+        {target != null && (
+          <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="var(--color-success)" strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+        )}
         {segments.map((seg, si) => {
           const line = seg.map(([px, py], i) => `${i ? 'L' : 'M'}${px},${py}`).join(' ')
           const area = `${line} L${seg[seg.length - 1][0]},${height} L${seg[0][0]},${height} Z`
@@ -65,6 +73,15 @@ export function TrendChart({ points, height = 96, summary, unit = '' }: TrendCha
           )
         })}
       </svg>
+      {target != null && (
+        <span
+          className="absolute right-0 rounded-md bg-navy-900/80 px-1.5 py-0.5 text-[11px] font-medium text-success tabular"
+          // label sits above the line, or below it when the line is at the top edge
+          style={y(target) < 24 ? { top: y(target) + 3 } : { top: y(target) - 3, transform: 'translateY(-100%)' }}
+        >
+          Mục tiêu {formatKg(target)} kg
+        </span>
+      )}
       {last?.value != null && (
         // HTML dot so it stays round when the SVG stretches
         <span
@@ -81,6 +98,7 @@ export function TrendChart({ points, height = 96, summary, unit = '' }: TrendCha
       </div>
       <figcaption className="sr-only">
         {summary} {unit}
+        {target != null && ` Mục tiêu ${formatKg(target)} kg.`}
       </figcaption>
     </figure>
   )

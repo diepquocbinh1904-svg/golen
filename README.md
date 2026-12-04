@@ -4,7 +4,7 @@
 
 App theo dõi tập gym cá nhân: ghi cân nặng mỗi ngày, mục tiêu (giảm mỡ / tăng cơ…), mục tiêu dinh dưỡng, biểu đồ tiến độ. Giao diện navy "liquid glass", tối ưu cho iPhone, dùng được cả khi không có mạng.
 
-**Đang làm:** Phase 2 xong (dữ liệu, đăng nhập, đồng bộ Supabase). Sắp tới: buổi tập + thư viện bài tập, dinh dưỡng, AI Coach.
+**Đang làm:** Phase 2 xong (dữ liệu, đăng nhập, đồng bộ Supabase), thêm: thiết lập 30 giây lần đầu, gợi ý calo/macro theo TDEE, sao lưu/khôi phục JSON, đường mục tiêu trên biểu đồ. Sắp tới: buổi tập + thư viện bài tập, dinh dưỡng, AI Coach.
 
 ## Chạy thử trên máy
 
@@ -14,6 +14,8 @@ Cần [Node.js](https://nodejs.org) 20 trở lên.
 npm install
 npm run dev
 ```
+
+Kiểm tra: `npm test` (unit test), `npm run lint`, `npm run build`. GitHub Actions chạy cả ba mỗi lần push.
 
 Mở http://localhost:5173 → chọn **"Dùng trên máy này, chưa đồng bộ"** để dùng ngay, không cần tài khoản (dữ liệu nằm trong trình duyệt của bạn).
 

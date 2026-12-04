@@ -1,12 +1,14 @@
-import { CloudUpload, LogIn, LogOut, RefreshCw } from 'lucide-react'
+import { useRef, useState, type ChangeEvent } from 'react'
+import { CloudUpload, Download, LogIn, LogOut, RefreshCw, Upload } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../app/auth'
-import { useSyncStatus } from '../../hooks/useData'
+import { useAuth } from '../../app/authContext'
+import { useSyncStatus, useToday } from '../../hooks/useData'
 import { discardFailed, retryFailed, syncNow } from '../../data/sync'
+import { backupFileName, exportBackup, parseBackup, restoreBackup } from '../../services/backup'
 import { SyncStatus } from '../layout/SyncStatus'
 import { Button } from '../ui/Button'
 import { GlassCard } from '../ui/GlassCard'
-import { useToast } from '../ui/Toast'
+import { useToast } from '../ui/toastContext'
 
 const TABLE_LABEL: Record<string, string> = { profiles: 'Hồ sơ', goal_phases: 'Mục tiêu', nutrition_goals: 'Mục tiêu dinh dưỡng', body_logs: 'Cân nặng / số đo' }
 
@@ -50,6 +52,8 @@ export function AccountSection() {
           </div>
         )}
 
+        <BackupBlock />
+
         {s.failed.length > 0 && (
           <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/8 p-4 text-sm">
             <p className="mb-2 font-medium text-danger">{s.failed.length} thay đổi bị máy chủ từ chối</p>
@@ -66,5 +70,66 @@ export function AccountSection() {
         )}
       </div>
     </GlassCard>
+  )
+}
+
+function BackupBlock() {
+  const { today } = useToday()
+  const toast = useToast()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function download() {
+    setBusy(true)
+    try {
+      const b = await exportBackup()
+      const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' }))
+      const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(today) })
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast(`Đã tải file sao lưu (${b.tables.body_logs.length} lần ghi, ${b.tables.goal_phases.length} mục tiêu).`)
+    } catch (err) {
+      toast(`Không tạo được file sao lưu: ${(err as Error).message}`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function restore(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // allow picking the same file again
+    if (!file) return
+    setBusy(true)
+    try {
+      const b = parseBackup(await file.text())
+      const t = b.tables
+      const when = new Date(b.exported_at).toLocaleString('vi-VN')
+      const ok = confirm(
+        `Khôi phục file sao lưu ngày ${when}?
+
+${t.body_logs.length} lần ghi cân/số đo, ${t.goal_phases.length} mục tiêu, ${t.nutrition_goals.length} mục tiêu dinh dưỡng.
+
+Dữ liệu sẽ được gộp vào: mục nào trên máy mới hơn thì giữ nguyên, không bị ghi đè.`,
+      )
+      if (!ok) return
+      const r = await restoreBackup(b)
+      toast(r.added + r.updated === 0 ? 'Không có gì mới để khôi phục, dữ liệu trên máy đã mới hơn.' : `Đã khôi phục: thêm ${r.added}, cập nhật ${r.updated}, giữ nguyên ${r.skipped}.`)
+    } catch (err) {
+      toast((err as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-surface-2/60 p-4 text-sm">
+      <p className="mb-1 font-medium text-ink">Sao lưu & khôi phục</p>
+      <p className="mb-3 text-ink-2">Tải toàn bộ hồ sơ, mục tiêu và cân nặng về một file JSON. Giữ file này để khôi phục khi đổi máy hoặc lỡ xoá.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button icon={<Download size={16} />} onClick={() => void download()} disabled={busy}>Tải file sao lưu</Button>
+        <Button variant="ghost" icon={<Upload size={16} />} onClick={() => fileRef.current?.click()} disabled={busy}>Khôi phục từ file</Button>
+        <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void restore(e)} />
+      </div>
+    </div>
   )
 }

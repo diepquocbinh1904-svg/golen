@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, Mail } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../app/auth'
+import { useAuth } from '../app/authContext'
 import { AppBackground } from '../components/layout/AppBackground'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'

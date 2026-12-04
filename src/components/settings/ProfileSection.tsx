@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { useProfile } from '../../hooks/useData'
 import { isValidIsoDate } from '../../lib/dates'
@@ -9,27 +9,23 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { ChipGroup, SelectField, TextAreaField } from '../ui/FormControls'
 import { GlassCard } from '../ui/GlassCard'
-import { useToast } from '../ui/Toast'
+import { useToast } from '../ui/toastContext'
 
 const TIMEZONES = ['Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London', 'America/Los_Angeles', 'America/New_York']
 
 export function ProfileSection() {
   const profile = useProfile()
+  // Form keeps the user's unsaved edits if a sync updates the row meanwhile; remounts per account
+  return profile ? <ProfileForm key={profile.id} initial={profile} /> : null
+}
+
+function ProfileForm({ initial }: { initial: Profile }) {
   const toast = useToast()
-  const [p, setP] = useState<Profile | null>(null)
-  const [height, setHeight] = useState('')
+  const [p, setP] = useState<Profile>(initial)
+  const [height, setHeight] = useState(initial.height_cm == null ? '' : String(initial.height_cm))
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [busy, setBusy] = useState(false)
 
-  // Load once; keep the user's unsaved edits if a sync updates the row meanwhile
-  useEffect(() => {
-    if (profile && !p) {
-      setP(profile)
-      setHeight(profile.height_cm == null ? '' : String(profile.height_cm))
-    }
-  }, [profile, p])
-
-  if (!p) return null
   const upd = <K extends keyof Profile>(k: K, v: Profile[K]) => setP({ ...p, [k]: v })
   const text = (k: keyof Profile) => (e: { target: { value: string } }) => upd(k, (e.target.value || null) as never)
 

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSyncExternalStore } from 'react'
-import { useAuth } from '../app/auth'
+import { useAuth } from '../app/authContext'
 import { db } from '../data/localDb'
 import { LOCAL_USER_ID } from '../data/repository'
 import { syncStore } from '../data/sync'

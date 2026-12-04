@@ -1,6 +1,6 @@
 import { AlertTriangle, Check, CloudOff, HardDrive, Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../app/auth'
+import { useAuth } from '../../app/authContext'
 import { useSyncStatus } from '../../hooks/useData'
 import { formatTime } from '../../lib/format'
 import { cn } from '../../lib/cn'

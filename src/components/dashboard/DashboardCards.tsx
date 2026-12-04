@@ -65,7 +65,7 @@ export function WeightCard({ logs, today, tz, goal, onLog }: Ctx & { goal: GoalP
         {s.avg7 != null && <> · TB 7 ngày <span className="text-ink-2 tabular">{formatKg(s.avg7)} kg</span> ({s.daysLogged7}/7 ngày)</>}
       </p>
       <div className="mt-4">
-        <TrendChart points={trend} summary={`Cân nặng 7 ngày gần nhất, mới nhất ${formatKg(latest.weight_kg)} kg`} />
+        <TrendChart points={trend} target={goal?.target_weight_kg} summary={`Cân nặng 7 ngày gần nhất, mới nhất ${formatKg(latest.weight_kg)} kg`} />
       </div>
       {goal && progress != null && goal.starting_weight_kg != null && goal.target_weight_kg != null && (
         <div className="mt-5 border-t border-white/8 pt-4">
