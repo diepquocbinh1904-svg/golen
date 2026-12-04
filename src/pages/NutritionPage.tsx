@@ -15,7 +15,7 @@ import { formatNumber } from '../lib/format'
 import { parseNumber } from '../lib/validation'
 import { targetOn } from '../services/goals'
 import {
-  addFoodItem, addManualItem, copyMeal, createCustomFood, dayMeals, dayWater, formatQuantity, MEAL_LABEL, recentFoods, removeItem, sumItems, updateItemQuantity, waterTarget, yesterdayOf, type DayMeal,
+  addAiItems, addFoodItem, addManualItem, copyMeal, createCustomFood, dayMeals, dayWater, formatQuantity, MEAL_LABEL, recentFoods, removeItem, sumItems, updateItemQuantity, waterTarget, yesterdayOf, type DayMeal,
 } from '../services/meals'
 import type { Food, MealItem, MealType } from '../types/domain'
 
@@ -73,6 +73,10 @@ export function NutritionPage() {
     }
   }
 
+  async function addAi(items: Parameters<typeof addAiItems>[1]) {
+    await run(() => addAiItems(where(adding!), items), `Đã thêm ${items.length} món (ước tính từ ảnh).`)
+  }
+
   return (
     <>
       <PageHeader eyebrow="Dinh dưỡng" title="Ăn uống" />
@@ -119,6 +123,7 @@ export function NutritionPage() {
         recent={recentFoods(data.items, foods)}
         onAddFood={addFood}
         onAddManual={addManual}
+        onAddAiItems={addAi}
       />
       <ItemSheet item={editing} onClose={() => setEditing(null)} />
     </>

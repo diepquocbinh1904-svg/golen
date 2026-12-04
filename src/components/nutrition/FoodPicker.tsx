@@ -1,5 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeft, Clock, Minus, PenLine, Plus, Search } from 'lucide-react'
+import { ArrowLeft, Camera, Clock, Minus, PenLine, Plus, Search } from 'lucide-react'
+import { useAuth } from '../../app/authContext'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
+import type { AiFoodItem } from '../../services/foodPhoto'
+import { PhotoEstimate } from './PhotoEstimate'
 import { useJustOpened } from '../../hooks/useJustOpened'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
@@ -27,12 +31,16 @@ interface Props {
   recent: Array<{ food: Food; quantity: number }>
   onAddFood: (food: Food, quantity: number) => Promise<void>
   onAddManual: (v: ManualEntry) => Promise<void>
+  onAddAiItems: (items: AiFoodItem[]) => Promise<void>
 }
 
 const CATEGORIES = [...Object.entries(CATEGORY_LABEL), ['custom', 'Món của tôi']] as Array<[string, string]>
 
-export function FoodPicker({ open, onClose, title, foods, recent, onAddFood, onAddManual }: Props) {
-  const [mode, setMode] = useState<'list' | 'qty' | 'manual'>('list')
+export function FoodPicker({ open, onClose, title, foods, recent, onAddFood, onAddManual, onAddAiItems }: Props) {
+  const [mode, setMode] = useState<'list' | 'qty' | 'manual' | 'photo'>('list')
+  const { status } = useAuth()
+  const online = useOnlineStatus()
+  const photoBlocked = status !== 'signed_in' ? 'Ước tính từ ảnh chạy trên máy chủ nên cần đăng nhập tài khoản.' : !online ? 'Đang offline. Ước tính từ ảnh cần mạng; bạn vẫn có thể nhập tay.' : null
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [food, setFood] = useState<Food | null>(null)
@@ -138,11 +146,16 @@ export function FoodPicker({ open, onClose, title, foods, recent, onAddFood, onA
             {list.map((f) => (
               <FoodRow key={f.id} food={f} onClick={() => pick(f)} />
             ))}
-            {list.length === 0 && <li className="px-2 py-6 text-center text-sm text-ink-3">Không thấy món này. Bấm "Nhập tay" bên dưới.</li>}
+            {list.length === 0 && <li className="px-2 py-6 text-center text-sm text-ink-3">Không thấy món này. Bấm "Chụp ảnh (AI)" hoặc "Nhập tay" bên dưới.</li>}
           </ul>
-          <Button size="lg" icon={<PenLine size={18} />} onClick={() => { setManual((m) => ({ ...m, name: query })); setErrors({}); setMode('manual') }}>
-            Nhập tay (món ngoài, đồ đóng gói…)
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button size="lg" icon={<Camera size={18} />} onClick={() => setMode('photo')}>
+              Chụp ảnh (AI)
+            </Button>
+            <Button size="lg" icon={<PenLine size={18} />} onClick={() => { setManual((m) => ({ ...m, name: query })); setErrors({}); setMode('manual') }}>
+              Nhập tay
+            </Button>
+          </div>
         </div>
       )}
 
@@ -180,6 +193,17 @@ export function FoodPicker({ open, onClose, title, foods, recent, onAddFood, onA
           )}
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !qtyValid}>Thêm</Button>
         </form>
+      )}
+
+      {mode === 'photo' && (
+        <PhotoEstimate
+          available={photoBlocked}
+          onBack={() => setMode('list')}
+          onAdd={async (items) => {
+            await onAddAiItems(items)
+            onClose()
+          }}
+        />
       )}
 
       {mode === 'manual' && (

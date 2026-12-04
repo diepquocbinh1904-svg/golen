@@ -204,6 +204,30 @@ export async function addManualItem(w: Where, v: { name: string; calories: numbe
   await saveChanges([...changes, { table: 'meal_items', row: item }])
 }
 
+/** Items estimated by AI from a photo, after the user reviewed them. Always marked as estimates. */
+export async function addAiItems(w: Where, items: Array<{ name: string; quantity: number; unit: string; calories: number; protein_g: number; carbs_g: number; fat_g: number; confidence: number }>): Promise<void> {
+  if (items.length === 0) return
+  const { log, changes } = await mealLogFor(w, 'ai_photo')
+  const rows: Change[] = items.map((v) => ({
+    table: 'meal_items',
+    row: {
+      ...newOwnedBase(),
+      meal_log_id: log.id,
+      food_id: null,
+      food_name_snapshot: v.name.trim(),
+      quantity: v.quantity,
+      quantity_unit: v.unit,
+      calories: Math.round(v.calories),
+      protein_g: r1(v.protein_g),
+      carbs_g: r1(v.carbs_g),
+      fat_g: r1(v.fat_g),
+      is_estimated: true,
+      ai_confidence: Math.min(1, Math.max(0, v.confidence)),
+    } satisfies MealItem,
+  }))
+  await saveChanges([...changes, ...rows])
+}
+
 /** Rescales the item's own snapshot, so it stays right even if the food changes later. */
 export async function updateItemQuantity(item: MealItem, quantity: number): Promise<void> {
   const k = quantity / item.quantity

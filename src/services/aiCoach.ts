@@ -110,7 +110,7 @@ interface ServerReply {
   model: string
 }
 
-async function errorMessage(err: unknown): Promise<string> {
+export async function errorMessage(err: unknown): Promise<string> {
   const ctx = (err as { context?: Response }).context
   if (ctx && typeof ctx.json === 'function') {
     try {

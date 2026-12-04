@@ -11,6 +11,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MODEL = 'claude-opus-5-5'
 const MAX_SNAPSHOT_BYTES = 200_000
+const MAX_IMAGE_BYTES = 3_000_000 // base64 of a ≤1024 px JPEG is far below this
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -99,6 +100,42 @@ const SCHEMA = {
   },
 } as const
 
+const FOOD_PROMPT = `Bạn ước tính dinh dưỡng từ ảnh chụp bữa ăn cho app Golen (người dùng Việt Nam).
+- Liệt kê từng món/thành phần nhìn thấy, tên tiếng Việt thông dụng (ví dụ "Cơm trắng", "Thịt kho trứng", "Rau muống xào tỏi").
+- Ước lượng khẩu phần theo đơn vị dễ hiểu: "g" cho món cân được, hoặc "bát", "đĩa", "quả", "lát", "cốc" khi tự nhiên hơn. quantity > 0.
+- calories, protein_g, carbs_g, fat_g là cho đúng khẩu phần đó (không phải cho 100 g). Tính cả dầu mỡ khi chiên/xào.
+- confidence từ 0 đến 1: độ chắc chắn về món và khẩu phần (ảnh mờ, món bị che, nước sốt khó đoán → thấp).
+- Không bịa món không thấy. Nếu ảnh không phải đồ ăn, trả items rỗng và giải thích trong notes.
+- notes: 1–2 câu về điều khó ước lượng (ví dụ "Không rõ lượng dầu", "Bát cơm có thể to hơn ước tính").
+- Nếu người dùng ghi chú thêm, ưu tiên thông tin đó.`
+
+const FOOD_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items', 'notes'],
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'quantity', 'unit', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'confidence'],
+        properties: {
+          name: { type: 'string' },
+          quantity: { type: 'number' },
+          unit: { type: 'string' },
+          calories: { type: 'number' },
+          protein_g: { type: 'number' },
+          carbs_g: { type: 'number' },
+          fat_g: { type: 'number' },
+          confidence: { type: 'number' },
+        },
+      },
+    },
+    notes: { type: 'string' },
+  },
+} as const
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 }
@@ -118,12 +155,14 @@ Deno.serve(async (req) => {
   if (!allowed.includes(email)) return json({ error: 'Tài khoản này chưa được bật AI Coach (thiếu trong AI_ALLOWED_EMAILS).' }, 403)
   if (!Deno.env.get('ANTHROPIC_API_KEY')) return json({ error: 'Máy chủ chưa có ANTHROPIC_API_KEY.' }, 500)
 
-  let body: { role?: Role; snapshot?: unknown; question?: string }
+  let body: { mode?: 'report' | 'food_photo'; role?: Role; snapshot?: unknown; question?: string; image?: string; hint?: string }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400)
   }
+  if (body.mode === 'food_photo') return analyzeFood(body.image, body.hint)
+
   const role = body.role
   if (!role || !(role in ROLE_PROMPT)) return json({ error: 'Vai trò không hợp lệ.' }, 400)
   const snapshot = JSON.stringify(body.snapshot ?? {})
@@ -152,9 +191,46 @@ Deno.serve(async (req) => {
     const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
     return json({ analysis: JSON.parse(text), model: msg.model })
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return json({ error: 'AI đang quá tải, thử lại sau ít phút.' }, 429)
-    if (err instanceof Anthropic.AuthenticationError) return json({ error: 'ANTHROPIC_API_KEY trên máy chủ không hợp lệ.' }, 500)
-    if (err instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${err.status}).` }, 502)
-    return json({ error: 'Không phân tích được, thử lại.' }, 500)
+    return apiError(err)
   }
 })
+
+function apiError(err: unknown) {
+  if (err instanceof Anthropic.RateLimitError) return json({ error: 'AI đang quá tải, thử lại sau ít phút.' }, 429)
+  if (err instanceof Anthropic.AuthenticationError) return json({ error: 'ANTHROPIC_API_KEY trên máy chủ không hợp lệ.' }, 500)
+  if (err instanceof Anthropic.APIError) return json({ error: `Lỗi AI (${err.status}).` }, 502)
+  return json({ error: 'Không phân tích được, thử lại.' }, 500)
+}
+
+/** Photo of a meal → list of foods with estimated portions and macros. Nothing is stored here. */
+async function analyzeFood(image: string | undefined, hint: string | undefined) {
+  if (typeof image !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'Ảnh không hợp lệ.' }, 400)
+  if (image.length > MAX_IMAGE_BYTES) return json({ error: 'Ảnh quá lớn.' }, 413)
+  const note = typeof hint === 'string' ? hint.slice(0, 300).trim() : ''
+  try {
+    const stream = new Anthropic().beta.messages.stream({
+      model: MODEL,
+      max_tokens: 8000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+      system: [{ type: 'text', text: FOOD_PROMPT, cache_control: { type: 'ephemeral' } }],
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
+            { type: 'text', text: note ? `Ước tính bữa ăn trong ảnh. Ghi chú của tôi: ${note}` : 'Ước tính bữa ăn trong ảnh.' },
+          ],
+        },
+      ],
+    })
+    const msg = await stream.finalMessage()
+    if (msg.stop_reason === 'refusal') return json({ error: 'AI không phân tích được ảnh này.' }, 422)
+    if (msg.stop_reason === 'max_tokens') return json({ error: 'Câu trả lời bị cắt, thử lại.' }, 502)
+    const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    return json({ analysis: JSON.parse(text), model: msg.model })
+  } catch (err) {
+    return apiError(err)
+  }
+}

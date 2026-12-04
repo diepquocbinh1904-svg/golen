@@ -86,3 +86,24 @@ describe('calculations', () => {
     expect(validateManual({ name: ' ', calories: null, protein_g: -1, carbs_g: 0, fat_g: 0 })).toEqual({ name: 'Nhập tên món.', calories: 'Nhập số calo.', macros: 'Gram macro từ 0 đến 500.' })
   })
 })
+
+describe('AI food photo', async () => {
+  const { sanitizeItems, rescaleItem } = await import('./foodPhoto')
+  it('drops junk and clamps values', () => {
+    const items = sanitizeItems([
+      { name: ' Cơm trắng ', quantity: 1, unit: 'bát', calories: 260.4, protein_g: 5.44, carbs_g: 57, fat_g: 0.5, confidence: 0.83 },
+      { name: '', quantity: 1, unit: 'x', calories: 10, protein_g: 0, carbs_g: 0, fat_g: 0, confidence: 1 },
+      { name: 'Lạ', quantity: 0, unit: 'g', calories: 10, protein_g: 0, carbs_g: 0, fat_g: 0, confidence: 1 },
+      { name: 'Âm', quantity: 100, unit: '', calories: -5, protein_g: 900, carbs_g: 'x', fat_g: 1, confidence: 7 },
+    ])
+    expect(items).toEqual([
+      { name: 'Cơm trắng', quantity: 1, unit: 'bát', calories: 260, protein_g: 5.4, carbs_g: 57, fat_g: 0.5, confidence: 0.83 },
+      { name: 'Âm', quantity: 100, unit: 'phần', calories: 0, protein_g: 500, carbs_g: 0, fat_g: 1, confidence: 1 },
+    ])
+    expect(sanitizeItems('nope')).toEqual([])
+  })
+  it('scales macros with the portion', () => {
+    const base = { name: 'Cơm', quantity: 1, unit: 'bát', calories: 260, protein_g: 5.4, carbs_g: 57, fat_g: 0.5, confidence: 0.8 }
+    expect(rescaleItem(base, 1.5)).toMatchObject({ quantity: 1.5, calories: 390, protein_g: 8.1, carbs_g: 85.5, fat_g: 0.8 })
+  })
+})
