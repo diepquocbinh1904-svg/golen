@@ -10,8 +10,8 @@ export function Sidebar() {
       <div className="mb-6 flex items-center gap-3 px-1 pt-1">
         <img src="/favicon.svg" alt="" className="size-11 rounded-2xl shadow-[0_0_24px_rgb(76_141_255/0.35)]" />
         <div className="hidden xl:block">
-          <p className="font-display text-lg leading-tight font-semibold">Gym Tracker</p>
-          <p className="text-[12px] text-ink-3">Personal edition</p>
+          <p className="font-display text-lg leading-tight font-semibold">Golen</p>
+          <p className="text-[12px] text-ink-3">Cố lên mỗi ngày</p>
         </div>
       </div>
 

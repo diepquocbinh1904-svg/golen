@@ -1,4 +1,6 @@
-# Personal Gym Tracker
+# Golen — cố lên mỗi ngày
+
+> **Golen** = *Go* (tiếng Anh: tiến lên) + *lên* (tiếng Việt: lên cơ, lên level). Đọc lên nghe như **"Cố lên!"**.
 
 App theo dõi tập gym cá nhân: ghi cân nặng mỗi ngày, mục tiêu (giảm mỡ / tăng cơ…), mục tiêu dinh dưỡng, biểu đồ tiến độ. Giao diện navy "liquid glass", tối ưu cho iPhone, dùng được cả khi không có mạng.
 

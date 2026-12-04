@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Personal Gym Tracker',
-        short_name: 'Gym Tracker',
+        name: 'Golen — Cố lên mỗi ngày',
+        short_name: 'Golen',
         description: 'Theo dõi tập luyện, dinh dưỡng và tiến độ cơ thể.',
         lang: 'vi',
         start_url: '/',

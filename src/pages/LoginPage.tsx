@@ -70,11 +70,11 @@ export function LoginPage() {
       <div className="mb-auto pt-10 md:mb-8 md:pt-0">
         <img src="/favicon.svg" alt="" className="mb-5 size-16 rounded-2xl shadow-[0_0_40px_rgb(76_141_255/0.45)]" />
         <h1 className="font-display text-4xl leading-tight font-semibold">
-          Gym Tracker
+          Golen
           <br />
-          <span className="text-accent-bright">của riêng bạn.</span>
+          <span className="text-accent-bright">cố lên mỗi ngày.</span>
         </h1>
-        <p className="mt-3 max-w-sm text-ink-2">Ghi trên iPhone, xem trên máy tính. Dữ liệu được lưu và đồng bộ an toàn.</p>
+        <p className="mt-3 max-w-sm text-ink-2">Ghi cân nặng, theo dõi tiến độ, giữ chuỗi kỷ luật. Dùng trên iPhone và máy tính, có mạng hay không cũng được.</p>
       </div>
 
       <form onSubmit={submit} noValidate className="glass-strong w-full rounded-[28px] p-5 md:max-w-md">
