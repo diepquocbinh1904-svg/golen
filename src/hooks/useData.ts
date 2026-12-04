@@ -9,7 +9,7 @@ import { defaultProfile } from '../services/profile'
 import { SYSTEM_FOODS, type NutritionData } from '../services/meals'
 import { SYSTEM_EXERCISES, type WorkoutData } from '../services/workouts'
 import { loadPhotoBlob } from '../services/photos'
-import type { BodyLog, Exercise, Food, GoalPhase, NutritionGoal, Profile, ProgressPhoto } from '../types/domain'
+import type { AiReport, BodyLog, Exercise, Food, GoalPhase, NutritionGoal, Profile, ProgressPhoto } from '../types/domain'
 import { useNow } from './useToday'
 
 export function useUserId(): string {
@@ -139,4 +139,13 @@ export function usePhotoUrl(photo: ProgressPhoto | null): string | null | undefi
   }, [id, photo?.storage_path])
   if (!photo) return null
   return state?.id === photo.id ? state.url : undefined
+}
+
+/** AI Coach reports, newest first (live). */
+export function useAiReports(): AiReport[] | undefined {
+  const uid = useUserId()
+  return useLiveQuery(
+    async () => (await db.ai_reports.where('user_id').equals(uid).toArray()).filter((r) => !r.deleted_at).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [uid],
+  )
 }

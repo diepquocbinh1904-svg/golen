@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BodyLogSheet } from '../components/body/BodyLogSheet'
 import { Onboarding } from '../components/onboarding/Onboarding'
-import { ComingSoonCard, GoalCard, MilestonesCard, StreakCard, TodayLogCard, WeightCard } from '../components/dashboard/DashboardCards'
+import { AiCoachCard, GoalCard, MilestonesCard, StreakCard, TodayLogCard, WeightCard } from '../components/dashboard/DashboardCards'
 import { TodayNutritionCard } from '../components/nutrition/NutritionSummary'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/Badge'
@@ -83,7 +83,7 @@ export function DashboardPage() {
           />
           <GoalCard goal={goal} target={target} today={today} />
           <TodayLogCard logs={logs} today={today} tz={tz} />
-          <ComingSoonCard />
+          <AiCoachCard />
         </div>
       )}
 

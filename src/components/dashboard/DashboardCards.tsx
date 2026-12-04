@@ -8,7 +8,6 @@ import { currentStreak, goalDirection, longestStreak, milestones, weighInDays, t
 import { BODY_FAT_METHOD_LABEL, dailyWeights, weightSummary } from '../../services/bodyLogs'
 import { WEEKDAYS } from '../../services/profile'
 import type { BodyLog, GoalPhase, NutritionGoal, Profile } from '../../types/domain'
-import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { GlassCard } from '../ui/GlassCard'
@@ -293,24 +292,16 @@ export function GoalCard({ goal, target, today }: { goal: GoalPhase | null; targ
   )
 }
 
-/* ---------------- Coming next ---------------- */
-export function ComingSoonCard() {
-  const items = [
-    { icon: Sparkles, label: 'AI Coach: dinh dưỡng, sức khoẻ, HLV', sprint: 'Sprint 6', to: '/ai' },
-  ]
+/* ---------------- AI Coach shortcut ---------------- */
+export function AiCoachCard() {
   return (
-    <GlassCard title="Sắp có">
-      <ul className="flex flex-col gap-2">
-        {items.map(({ icon: Icon, label, sprint, to }) => (
-          <li key={label}>
-            <Link to={to} className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-white/5">
-              <Icon size={18} className="text-accent-bright" aria-hidden />
-              <span className="flex-1 text-sm">{label}</span>
-              <Badge>{sprint}</Badge>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <GlassCard title="AI Coach">
+      <p className="text-sm leading-relaxed text-ink-2">Đội cố vấn dinh dưỡng, sức khoẻ và huấn luyện đọc dữ liệu thật của bạn và đề xuất điều chỉnh. Bạn duyệt từng đề xuất.</p>
+      <Link to="/ai" className="mt-4 flex min-h-12 items-center gap-3 rounded-xl bg-white/5 px-3 hover:bg-white/8">
+        <Sparkles size={18} className="text-accent-bright" aria-hidden />
+        <span className="flex-1 text-sm font-medium">Xem báo cáo tuần</span>
+        <span aria-hidden className="text-accent-bright">→</span>
+      </Link>
     </GlassCard>
   )
 }

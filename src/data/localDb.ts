@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { BodyLog, Exercise, ExerciseLog, Food, GoalPhase, MealItem, MealLog, NutritionGoal, Profile, ProgressPhoto, SetLog, SyncTable, WaterLog, WorkoutSession } from '../types/domain'
+import type { AiReport, BodyLog, Exercise, ExerciseLog, Food, GoalPhase, MealItem, MealLog, NutritionGoal, Profile, ProgressPhoto, SetLog, SyncTable, WaterLog, WorkoutSession } from '../types/domain'
 
 /** Pending change waiting to be pushed to Supabase */
 export interface OutboxItem {
@@ -46,6 +46,7 @@ export class LocalDb extends Dexie {
   water_logs!: EntityTable<WaterLog, 'id'>
   progress_photos!: EntityTable<ProgressPhoto, 'id'>
   photo_files!: EntityTable<PhotoFile, 'id'>
+  ai_reports!: EntityTable<AiReport, 'id'>
   outbox!: EntityTable<OutboxItem, 'seq'>
   sync_meta!: EntityTable<SyncMeta, 'table'>
 
@@ -78,6 +79,10 @@ export class LocalDb extends Dexie {
       progress_photos: 'id, user_id, captured_at',
       photo_files: 'id',
     })
+    // Sprint 6: AI Coach reports
+    this.version(5).stores({
+      ai_reports: 'id, user_id, created_at',
+    })
   }
 }
 
@@ -88,7 +93,7 @@ export const SYNC_TABLES: SyncTable[] = [
   'profiles', 'goal_phases', 'nutrition_goals', 'body_logs',
   'exercises', 'workout_sessions', 'exercise_logs', 'set_logs',
   'food_database', 'meal_logs', 'meal_items', 'water_logs',
-  'progress_photos',
+  'progress_photos', 'ai_reports',
 ]
 /** Same, without profiles (keyed by user id instead of owning a user_id column). */
 export const OWNED_TABLES = SYNC_TABLES.filter((t) => t !== 'profiles') as Array<Exclude<SyncTable, 'profiles'>>

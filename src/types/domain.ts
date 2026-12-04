@@ -206,12 +206,46 @@ export interface ProgressPhoto extends OwnedRow {
   notes: string | null
 }
 
+/* ---------------- AI Coach (Sprint 6) ---------------- */
+export type AdvisorRole = 'nutrition' | 'health' | 'coach' | 'general'
+export type RecommendationStatus = 'pending' | 'accepted' | 'dismissed'
+
+export interface AiRecommendation {
+  title: string
+  detail: string
+  kind: 'nutrition_target' | 'nutrition' | 'training' | 'habit' | 'health' | 'other'
+  proposed_targets: { calorie_target: number; protein_target_g: number; carbs_target_g: number; fat_target_g: number } | null
+  status: RecommendationStatus
+}
+
+export interface AiAnalysis {
+  summary: string
+  observations: Array<{ text: string; evidence: string }>
+  confidence: 'low' | 'medium' | 'high'
+  missing_data: string[]
+  red_flags: string[]
+  next_review: string
+  question: string | null
+}
+
+export interface AiReport extends OwnedRow {
+  report_type: 'advisor'
+  advisor_role: AdvisorRole
+  period_start: ISODate
+  period_end: ISODate
+  input_snapshot: unknown
+  analysis: AiAnalysis
+  recommendations: AiRecommendation[]
+  data_coverage: Record<string, number>
+  model_name: string | null
+}
+
 /** Tables synced so far */
 export type SyncTable =
   | 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs'
   | 'exercises' | 'workout_sessions' | 'exercise_logs' | 'set_logs'
   | 'food_database' | 'meal_logs' | 'meal_items' | 'water_logs'
-  | 'progress_photos'
+  | 'progress_photos' | 'ai_reports'
 
 export interface SyncTableRow {
   profiles: Profile
@@ -227,4 +261,5 @@ export interface SyncTableRow {
   meal_items: MealItem
   water_logs: WaterLog
   progress_photos: ProgressPhoto
+  ai_reports: AiReport
 }

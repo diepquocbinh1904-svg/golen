@@ -14,7 +14,7 @@ const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ d
 const WorkoutPage = lazy(() => import('../pages/WorkoutPage').then((m) => ({ default: m.WorkoutPage })))
 const NutritionPage = lazy(() => import('../pages/NutritionPage').then((m) => ({ default: m.NutritionPage })))
 const CalendarPage = lazy(() => import('../pages/CalendarPage').then((m) => ({ default: m.CalendarPage })))
-const AiCoachPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.AiCoachPage })))
+const AiCoachPage = lazy(() => import('../pages/AiCoachPage').then((m) => ({ default: m.AiCoachPage })))
 
 function PageFallback() {
   return (
