@@ -1,10 +1,7 @@
 import { supabase } from '../integrations/supabase'
-import type { SyncTable } from '../types/domain'
-import { db, type OutboxItem } from './localDb'
+import { db, OWNED_TABLES, SYNC_TABLES, type OutboxItem } from './localDb'
 import { getCurrentUserId, LOCAL_USER_ID, onLocalChange } from './repository'
 
-/** Order matters: parents before children. */
-const SYNC_TABLES: SyncTable[] = ['profiles', 'goal_phases', 'nutrition_goals', 'body_logs']
 const PAGE = 1000
 
 export type SyncState = 'local' | 'offline' | 'idle' | 'syncing' | 'error'
@@ -57,6 +54,8 @@ function friendlyError(err: { code?: string; message?: string }): string {
       return 'Hai giai đoạn mục tiêu dinh dưỡng bị chồng ngày.'
     case '23514':
       return 'Giá trị không hợp lệ theo quy tắc dữ liệu.'
+    case '23503':
+      return 'Máy chủ thiếu dữ liệu liên quan (ví dụ: thư viện bài tập chưa được cài trên Supabase).'
     case '42501':
       return 'Không có quyền ghi dữ liệu này.'
     default:
@@ -97,6 +96,7 @@ async function pull(): Promise<void> {
     let cursor = meta?.last_pulled_at ?? null
     for (;;) {
       let q = supabase!.from(table).select('*').order('updated_at', { ascending: true }).limit(PAGE)
+      if (table === 'exercises') q = q.not('user_id', 'is', null) // system library ships with the app
       if (cursor) q = q.gte('updated_at', cursor) // gte: rows sharing the cursor timestamp are re-read (idempotent)
       const { data, error } = await q
       if (error) throw error
@@ -188,8 +188,8 @@ export function startSyncEngine() {
  * so nothing logged before signing in is lost.
  */
 export async function adoptLocalData(uid: string): Promise<void> {
-  await db.transaction('rw', [db.profiles, db.goal_phases, db.nutrition_goals, db.body_logs, db.outbox], async () => {
-    for (const t of ['goal_phases', 'nutrition_goals', 'body_logs'] as const) {
+  await db.transaction('rw', [...SYNC_TABLES.map((t) => db.table(t)), db.outbox], async () => {
+    for (const t of OWNED_TABLES) {
       const rows = await db.table(t).where('user_id').equals(LOCAL_USER_ID).toArray()
       for (const r of rows) {
         await db.table(t).put({ ...r, user_id: uid })
@@ -209,8 +209,8 @@ export async function adoptLocalData(uid: string): Promise<void> {
 
 /** Remove all local data (used on sign-out so another account never sees it). */
 export async function clearLocalData(): Promise<void> {
-  await db.transaction('rw', [db.profiles, db.goal_phases, db.nutrition_goals, db.body_logs, db.outbox, db.sync_meta], async () => {
-    await Promise.all([db.profiles.clear(), db.goal_phases.clear(), db.nutrition_goals.clear(), db.body_logs.clear(), db.outbox.clear(), db.sync_meta.clear()])
+  await db.transaction('rw', [...SYNC_TABLES.map((t) => db.table(t)), db.outbox, db.sync_meta], async () => {
+    await Promise.all([...SYNC_TABLES.map((t) => db.table(t).clear()), db.outbox.clear(), db.sync_meta.clear()])
   })
   await refreshCounts()
 }

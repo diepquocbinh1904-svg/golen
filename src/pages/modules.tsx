@@ -1,35 +1,17 @@
 import {
   Apple,
-  BookOpen,
   CalendarCheck,
   ClipboardList,
   Database,
   Dumbbell,
   HeartPulse,
-  History,
   ScanLine,
   ShieldAlert,
   Stethoscope,
   Target,
-  Timer,
   Utensils,
 } from 'lucide-react'
 import { ModulePage } from './ModulePage'
-
-export const WorkoutPage = () => (
-  <ModulePage
-    eyebrow="Tập luyện"
-    title="Workout"
-    sprint="Sprint 3"
-    intro="Giáo án theo ngày, thư viện bài tập có hướng dẫn, ghi từng set và so sánh với buổi trước để tăng tải đúng cách."
-    sections={[
-      { icon: ClipboardList, title: 'Giáo án hôm nay', description: 'Danh sách bài, số set/reps mục tiêu, thời gian nghỉ. Lưu được buổi tập dở dang.' },
-      { icon: BookOpen, title: 'Thư viện bài tập', description: '876 bài có hướng dẫn từng bước và ảnh minh hoạ, lọc theo nhóm cơ và thiết bị phòng tập của bạn.' },
-      { icon: Timer, title: 'Ghi set & hẹn giờ nghỉ', description: 'Nhập kg, reps, RPE bằng bàn phím số; đồng hồ nghỉ tự chạy sau mỗi set.' },
-      { icon: History, title: 'Lịch sử & kỷ lục', description: 'Volume load = Σ (kg × reps), kỷ lục cá nhân, xu hướng theo từng bài.' },
-    ]}
-  />
-)
 
 export const NutritionPage = () => (
   <ModulePage

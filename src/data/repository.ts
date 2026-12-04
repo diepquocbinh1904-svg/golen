@@ -1,4 +1,4 @@
-import { db } from './localDb'
+import { db, SYNC_TABLES } from './localDb'
 import type { OwnedRow, SyncTable, SyncTableRow } from '../types/domain'
 
 /** Owner id used before the user signs in. Rewritten to the real auth uid at sign-in. */
@@ -34,7 +34,7 @@ export interface Change<T extends SyncTable = SyncTable> {
   row: SyncTableRow[T]
 }
 
-const tables = () => [db.profiles, db.goal_phases, db.nutrition_goals, db.body_logs, db.outbox]
+const tables = () => [...SYNC_TABLES.map((t) => db.table(t)), db.outbox]
 
 /**
  * Write rows locally and queue them for sync — atomically.

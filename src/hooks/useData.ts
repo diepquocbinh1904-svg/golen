@@ -6,7 +6,8 @@ import { LOCAL_USER_ID } from '../data/repository'
 import { syncStore } from '../data/sync'
 import { localDate } from '../lib/dates'
 import { defaultProfile } from '../services/profile'
-import type { BodyLog, GoalPhase, NutritionGoal, Profile } from '../types/domain'
+import { SYSTEM_EXERCISES, type WorkoutData } from '../services/workouts'
+import type { BodyLog, Exercise, GoalPhase, NutritionGoal, Profile } from '../types/domain'
 import { useNow } from './useToday'
 
 export function useUserId(): string {
@@ -60,4 +61,26 @@ export function useBodyLogs(): BodyLog[] | undefined {
 
 export function useSyncStatus() {
   return useSyncExternalStore(syncStore.subscribe, syncStore.get)
+}
+
+/** All of the user's workout rows (live). Personal-scale data, so loaded whole. */
+export function useWorkoutData(): WorkoutData | undefined {
+  const uid = useUserId()
+  return useLiveQuery(async () => {
+    const [sessions, exerciseLogs, sets] = await Promise.all([
+      db.workout_sessions.where('user_id').equals(uid).toArray(),
+      db.exercise_logs.where('user_id').equals(uid).toArray(),
+      db.set_logs.where('user_id').equals(uid).toArray(),
+    ])
+    return { sessions: sessions.filter((s) => !s.deleted_at), exerciseLogs, sets }
+  }, [uid])
+}
+
+/** System library + the user's custom exercises, by id. */
+export function useExercises(): Map<string, Exercise> | undefined {
+  const uid = useUserId()
+  return useLiveQuery(async () => {
+    const custom = (await db.exercises.where('user_id').equals(uid).toArray()).filter((e) => !e.deleted_at)
+    return new Map([...SYSTEM_EXERCISES, ...custom].map((e) => [e.id, e]))
+  }, [uid])
 }

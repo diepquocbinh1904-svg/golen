@@ -92,12 +92,69 @@ export interface MacroTotals {
 
 export type DayStatus = 'completed' | 'logged_only' | 'planned_rest' | 'missed' | 'future' | 'empty'
 
-/** Tables synced in the current sprint */
-export type SyncTable = 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs'
+/* ---------------- Workout (Sprint 3) ---------------- */
+
+export type MuscleGroup =
+  | 'chest' | 'lats' | 'middle back' | 'lower back' | 'traps' | 'shoulders' | 'biceps' | 'triceps' | 'forearms'
+  | 'quadriceps' | 'hamstrings' | 'glutes' | 'calves' | 'abdominals'
+
+/** System exercises have user_id null and ship with the app; custom ones are owned and synced. */
+export interface Exercise extends SyncedRow {
+  user_id: UUID | null
+  source_key: string | null
+  name: string
+  name_vi: string | null
+  primary_muscle: MuscleGroup
+  secondary_muscles: MuscleGroup[]
+  equipment: string | null
+  movement_type: 'compound' | 'isolation' | null
+  level: string | null
+  instructions: string | null
+  instructions_vi: string | null
+  image_url: string | null
+  is_custom: boolean
+}
+
+export type SessionStatus = 'in_progress' | 'completed' | 'cancelled'
+
+export interface WorkoutSession extends OwnedRow {
+  workout_plan_id: UUID | null
+  goal_phase_id: UUID | null
+  started_at: ISODateTime
+  finished_at: ISODateTime | null
+  session_status: SessionStatus
+  notes: string | null
+}
+
+export interface ExerciseLog extends OwnedRow {
+  workout_session_id: UUID
+  exercise_id: UUID
+  sort_order: number
+  is_completed: boolean
+  notes: string | null
+}
+
+export interface SetLog extends OwnedRow {
+  exercise_log_id: UUID
+  set_number: number
+  weight_kg: number | null
+  reps: number | null
+  rpe: number | null
+  is_completed: boolean
+  /** Rest actually taken after this set */
+  rest_seconds: number | null
+}
+
+/** Tables synced so far */
+export type SyncTable = 'profiles' | 'goal_phases' | 'nutrition_goals' | 'body_logs' | 'exercises' | 'workout_sessions' | 'exercise_logs' | 'set_logs'
 
 export interface SyncTableRow {
   profiles: Profile
   goal_phases: GoalPhase
   nutrition_goals: NutritionGoal
   body_logs: BodyLog
+  exercises: Exercise
+  workout_sessions: WorkoutSession
+  exercise_logs: ExerciseLog
+  set_logs: SetLog
 }

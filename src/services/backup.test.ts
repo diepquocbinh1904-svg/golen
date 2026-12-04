@@ -11,6 +11,10 @@ const sample = (owner = 'u1'): Backup => {
     goal_phases: [g],
     nutrition_goals: [target('2026-12-01', null, { id: 't1', goal_phase_id: 'g1', updated_at: '2026-12-01T00:00:00Z' })],
     body_logs: [log('2026-12-03T00:00:00Z', 70, { id: 'b1', updated_at: '2026-12-03T00:00:00Z' })],
+    exercises: [],
+    workout_sessions: [],
+    exercise_logs: [],
+    set_logs: [],
   })
 }
 
@@ -23,11 +27,18 @@ describe('parseBackup', () => {
   it('rejects files that are not Golen backups', () => {
     expect(() => parseBackup('not json')).toThrow('File không phải JSON hợp lệ.')
     expect(() => parseBackup('{"app":"other"}')).toThrow('Đây không phải file sao lưu của Golen.')
-    expect(() => parseBackup(JSON.stringify({ ...sample(), version: 2 }))).toThrow(/phiên bản khác/)
+    expect(() => parseBackup(JSON.stringify({ ...sample(), version: 3 }))).toThrow(/phiên bản khác/)
     const broken = sample()
     ;(broken.tables.body_logs as unknown[]).push({ weight_kg: 70 })
     expect(() => parseBackup(JSON.stringify(broken))).toThrow('File sao lưu có dòng dữ liệu bị hỏng.')
   })
+})
+
+it('version-1 files (no workout tables) still load', () => {
+  const v1 = JSON.parse(JSON.stringify(sample())) as Record<string, unknown> & { tables: Record<string, unknown> }
+  v1.version = 1
+  for (const t of ['exercises', 'workout_sessions', 'exercise_logs', 'set_logs']) delete v1.tables[t]
+  expect(parseBackup(JSON.stringify(v1)).tables.set_logs).toEqual([])
 })
 
 describe('planRestore', () => {

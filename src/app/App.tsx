@@ -11,7 +11,7 @@ import { useAuth } from './authContext'
 // Dashboard + login load up front (first screen); the rest are split into their own chunks.
 const ProgressPage = lazy(() => import('../pages/ProgressPage').then((m) => ({ default: m.ProgressPage })))
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
-const WorkoutPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.WorkoutPage })))
+const WorkoutPage = lazy(() => import('../pages/WorkoutPage').then((m) => ({ default: m.WorkoutPage })))
 const NutritionPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.NutritionPage })))
 const CalendarPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.CalendarPage })))
 const AiCoachPage = lazy(() => import('../pages/modules').then((m) => ({ default: m.AiCoachPage })))

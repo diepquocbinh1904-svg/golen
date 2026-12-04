@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { BodyLog, GoalPhase, NutritionGoal, Profile, SyncTable } from '../types/domain'
+import type { BodyLog, Exercise, ExerciseLog, GoalPhase, NutritionGoal, Profile, SetLog, SyncTable, WorkoutSession } from '../types/domain'
 
 /** Pending change waiting to be pushed to Supabase */
 export interface OutboxItem {
@@ -29,6 +29,10 @@ export class LocalDb extends Dexie {
   goal_phases!: EntityTable<GoalPhase, 'id'>
   nutrition_goals!: EntityTable<NutritionGoal, 'id'>
   body_logs!: EntityTable<BodyLog, 'id'>
+  exercises!: EntityTable<Exercise, 'id'>
+  workout_sessions!: EntityTable<WorkoutSession, 'id'>
+  exercise_logs!: EntityTable<ExerciseLog, 'id'>
+  set_logs!: EntityTable<SetLog, 'id'>
   outbox!: EntityTable<OutboxItem, 'seq'>
   sync_meta!: EntityTable<SyncMeta, 'table'>
 
@@ -42,10 +46,22 @@ export class LocalDb extends Dexie {
       outbox: '++seq, [table+row_id], table',
       sync_meta: 'table',
     })
+    // Sprint 3: workouts. Only custom exercises live here; system ones ship with the app.
+    this.version(2).stores({
+      exercises: 'id, user_id',
+      workout_sessions: 'id, user_id, started_at, session_status',
+      exercise_logs: 'id, user_id, workout_session_id, exercise_id',
+      set_logs: 'id, user_id, exercise_log_id',
+    })
   }
 }
 
 export const db = new LocalDb()
+
+/** Every table holding the user's synced rows, parents before children. */
+export const SYNC_TABLES: SyncTable[] = ['profiles', 'goal_phases', 'nutrition_goals', 'body_logs', 'exercises', 'workout_sessions', 'exercise_logs', 'set_logs']
+/** Same, without profiles (keyed by user id instead of owning a user_id column). */
+export const OWNED_TABLES = SYNC_TABLES.filter((t) => t !== 'profiles') as Array<Exclude<SyncTable, 'profiles'>>
 
 /** Ask the browser not to evict our data (important on iOS). Best effort. */
 export async function requestPersistentStorage(): Promise<boolean> {

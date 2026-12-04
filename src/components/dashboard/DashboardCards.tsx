@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, Dumbbell, Flame, Lock, Minus, Plus, Salad, Scale, Sparkles, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Check, Flame, Lock, Minus, Plus, Salad, Scale, Sparkles, Target, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { addDays, localDate, weekdayIndex } from '../../lib/dates'
 import { cn } from '../../lib/cn'
@@ -296,7 +296,6 @@ export function GoalCard({ goal, target, today }: { goal: GoalPhase | null; targ
 /* ---------------- Coming next ---------------- */
 export function ComingSoonCard() {
   const items = [
-    { icon: Dumbbell, label: 'Giáo án & ghi buổi tập', sprint: 'Sprint 3', to: '/workout' },
     { icon: Salad, label: 'Ghi bữa ăn, nước, calo', sprint: 'Sprint 4', to: '/nutrition' },
     { icon: Sparkles, label: 'AI Coach: dinh dưỡng, sức khoẻ, HLV', sprint: 'Sprint 6', to: '/ai' },
   ]
